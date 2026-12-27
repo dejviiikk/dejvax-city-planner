@@ -1,6 +1,6 @@
-# Dejvax City Planner — 0.1.0 ALPHA
+# Dejvax City Planner — 0.2.0 ALPHA
 
-**Advanced World Scanner** pro **Minecraft 26.3, Fabric a Java 25**.
+**Advanced World Scanner + Intelligent Road Planning** pro **Minecraft 26.3, Fabric a Java 25**.
 Klientský mod postupně čte dostupný svět, sestavuje barevnou 2D mapu a navrhuje
 základní rozložení města. Výsledky můžeš prohlížet, ručně opravit a uložit.
 Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serveru.
@@ -9,7 +9,7 @@ Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serv
 
 1. Nainstaluj Minecraft **26.3**, Java **25** a Fabric Loader **0.20.1 nebo novější**.
 2. Do `mods` vlož Fabric API **0.170.0+26.3 nebo novější pro 26.3**.
-3. Přidej `dejvax-city-planner-0.1.0-alpha.jar` z `build/libs`.
+3. Přidej `dejvax-city-planner-0.2.0-alpha.jar` z `build/libs` a odeber starší JAR City Planneru.
    Soubor s příponou `-sources.jar` slouží vývojářům.
 4. Vstup do světa a stiskni **M**. Mod se instaluje pouze na klienta.
 
@@ -113,5 +113,86 @@ Tvorba snímku, alokace polí a nahrání textury mají samostatnou režii.
 
 Viz [ARCHITECTURE.md](ARCHITECTURE.md), [CHANGELOG.md](CHANGELOG.md)
 a [VERIFICATION.md](VERIFICATION.md).
+
+## Intelligent Road Planning — nové ve 0.2.0
+
+Po dokončení nebo načtení průzkumu se na samostatném vlákně automaticky analyzuje
+rozpoznaná silniční síť. V mapě otevři **Plánování silnic**.
+
+1. Přehled ukazuje počet samostatných sítí, slepé konce, pokračování mimo nasnímaná
+   data, izolovanou zástavbu a rozvojové plochy. **Analýza / místa** otevře seznam
+   souřadnic; výběr místa ho přiblíží na mapě.
+2. Vyber automatický tip na propojení, nebo použij **Bod A** a **Bod B**.
+   Každé tlačítko tě vrátí na mapu, kde klikneš na příslušný konec trasy.
+3. V **Nastavení** zadej maximální sklon **0–100 %**, lichou šířku **1–15 bloků**,
+   vyhýbání budovám, povolení mostů, ochranu lesa a preferenci rovnějšího nebo
+   přirozenějšího vedení. Výchozí hodnoty: 25 %, šířka 3, budovy a les chráněné,
+   mosty zakázané. U okraje průzkumu musí zbývat prostor pro celou šířku silnice.
+4. **3 varianty** spustí hledání. **Zrušit výpočet** ukončí práci bez změny světa.
+   Přehled vypíše délku, maximální sklon, orientační množství terénních úprav
+   a počty dotčených buněk budov, lesa a vody. Na dostatečně vysoké obrazovce
+   zobrazí také barevný výškový profil.
+5. Kliknutím na variantu zobrazíš jen ji; **Všechny varianty** obnoví společný
+   náhled. **Mapa: zap/vyp** a **Svět: zap/vyp** ovládají oba náhledy samostatně.
+   Zavři mapu klávesou Esc a projdi návrh přímo ve světě.
+
+| Varianta | Barva | Co optimalizuje |
+| --- | --- | --- |
+| Nejkratší | Oranžová | Délku průchodné trasy v prohledávané mřížce. |
+| Šetrná k terénu | Tyrkysová | Délku s vysokou penalizací odhadovaných zemních úprav a přechodů vody. |
+| Šetrná k zástavbě | Fialová | Délku s vysokou penalizací zásahu a blízkosti budov, dále lesa a zemních úprav. |
+
+Všechny varianty dodržují zapnuté zákazy. Pokud je vyhýbání budovám vypnuté,
+nejkratší varianta může navrhnout zásah do stavby a počet dotčených buněk ho ukáže.
+Nic tím nedemoluje. Na jednoduchém terénu mohou varianty vést stejnou cestou;
+algoritmus nevynucuje umělé objížďky. Při překryvu se na mapě vykreslí barva
+pozdější varianty; pro porovnání vyber jednotlivou variantu.
+
+### Ochrana vybraných pozemků
+
+Na mapě vyber objekt → **Detail / oprava** → **Chránit pozemek**.
+Chráněná plocha má červené šrafování a je vždy neprůchodná pro celou šířku návrhu,
+i při vypnuté ochraně budov a lesa. Ochrana se vztahuje na celý původní souvislý
+objekt, nikoli libovolný ručně kreslený polygon; rozsah ověř na mapě. Stejnou cestou
+ji lze zrušit. **Uložit** zachová ochranu v průzkumu. Verze 0.2.0 načte také staré
+průzkumy 0.1.0; nově uložený formát v2 se ve starém modu již neotevře.
+
+Změna klasifikace nebo ochrany zneplatní staré návrhy a znovu spočítá analýzu.
+Nový průzkum, načtení jiného průzkumu, změna dimenze a odpojení odstraní staré
+trasy. Vypočtené trasy a nastavení plánování jsou zatím pouze v paměti relace;
+do souboru se ukládá průzkum, ruční klasifikace a ochrana pozemků.
+
+### Jak číst výsledky plánování
+
+- Silniční sítě jsou sousedící rozpoznané plochy silnic a parkovišť s rozdílem
+  sousedních výšek nejvýše jeden blok. Nejde o simulaci provozu nebo pruhů.
+- Slepé konce vycházejí ze ztenčených os vozovek. Konce u okraje nebo chybějících
+  dat jsou vedené odděleně. Značky v mapě: červený bod = slepý konec,
+  zelené `+` = rozvojová plocha, oranžové `!` = izolovaná zástavba.
+- Rozvojová plocha je nechráněná souvislá plocha typu volný pozemek, nejméně
+  16 buněk a výškový rozsah nejvýše 4 bloky. Zástavba je označena za izolovanou,
+  pokud je nejbližší její buňka více než 16 kroků od rozpoznané sítě v dostupných datech.
+- Automatická doporučení jsou kandidáti, nikoli předem ověřené cesty. Vyber tip
+  pro kontrolu všech podmínek; výsledkem může být i vysvětlení, proč žádná varianta
+  nevyhovuje. Přehled nabízí nejvýše 24 tipů a prodloužení hledá u prvních 64 slepých konců.
+- Hledání používá osm směrů a úseky délky 1 nebo 4 buněk. Výšky mezi konci úseku
+  se lineárně interpolují, takže lze navrhnout například rampu s převýšením jednoho
+  bloku na čtyřech blocích délky (25 %). Mimo vodu je cut/fill omezen na 4 bloky.
+- Průchodnost kontroluje konzervativní čtvercovou obálku kolem každého bodu osy,
+  včetně rohů diagonálních průchodů. Neprozkoumanými daty neprochází žádná varianta.
+- Terénní a stavební varianta používají vážené náklady, neslibují globální minimum
+  zemních prací nebo demolic. Preference tvaru mění penalizaci zatáček těchto dvou
+  variant; nejkratší nadále minimalizuje délku. Návrhy jsou lomené čáry, nikoli spline.
+- Světový náhled tvoří klientské barevné čáry osy a okrajů, viditelné i skrz terén,
+  do vzdálenosti 256 bloků. Nejsou to bloky ani stavební příkazy.
+- Most znamená povolený koncepční přechod vodní plochy v navržené výšce. Alfa
+  neověřuje hloubku, podpěry, plavební výšku, únosnost ani projekt mostní konstrukce.
+- Plánuje se nad uloženým výškovým povrchem. Více pater, tunely, převisy, koruny
+  stromů a chybně klasifikované objekty mohou návrh zkreslit. Po změně města znovu skenuj.
+
+Plánování má limit 400 000 rozvinutých stavů a 800 000 čekajících stavů na variantu.
+Při dosažení limitu nabídne zkrácení trasy nebo menší oblast. Neúspěšné hledání
+není automatickým povolením porušit ochrany. Údaje z mapy jsou návrhová pomůcka,
+nikoli záruka stavební proveditelnosti.
 
 Projekt není oficiálním produktem Mojang ani Microsoftu a není jimi schválen.

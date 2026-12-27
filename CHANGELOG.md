@@ -1,5 +1,23 @@
 # Změny
 
+## 0.2.0-alpha — Intelligent Road Planning
+
+- Automatická analýza rozpoznaných silničních sítí a jejich oddělených částí.
+- Ztenčení vozovek na osy, odhalení slepých konců a odlišení pokračování mimo data.
+- Přehled izolované zástavby, rozvojových ploch a kandidátů pro nové napojení.
+- Výběr počátku a konce na mapě nebo použití automatického tipu.
+- Tři varianty: nejkratší, šetrná k terénu a šetrná k zástavbě; délka, sklon,
+  orientační zemní úpravy a dotčené plochy, včetně výškového profilu.
+- Nastavitelný sklon, šířka, ochrana budov a lesa, povolení mostů a preference tvaru.
+- Ochrana vybraných objektů / pozemků, červené šrafování, ukládání ve formátu v2
+  se zachovaným čtením původních průzkumů v1.
+- Barevný návrh na 2D mapě i přímo ve světě, přepínání variant a obou náhledů.
+- Výpočet na samostatném vlákně, zrušení a zneplatnění po změně průzkumu.
+- Rozšířené unit testy a klientský integrační scénář včetně světového vykreslení.
+
+Veškeré návrhy zůstávají pouze náhledem; mod nestaví ani nedemoluje bloky.
+Omezení geometrie, heuristik a koncepčních mostů jsou popsána v README.
+
 ## 0.1.0-alpha
 
 První implementace Advanced World Scanner pro Minecraft 26.3, Fabric a Java 25.
