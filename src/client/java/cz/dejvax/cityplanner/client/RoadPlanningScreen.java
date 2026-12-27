@@ -39,8 +39,11 @@ final class RoadPlanningScreen extends PlannerBaseScreen {
             for (int i = 0; i < planner.plan.variants().size(); i++) {
                 int index = i; var v = planner.plan.variants().get(i);
                 button(v.objective().label, 12, 94+i*30, 138, () -> { planner.selectedVariant = index; minecraft.gui.setScreen(parent); }).active = v.found();
+                button(net.minecraft.network.chat.Component.translatable("cityplanner.approve").getString(),width-92,94+i*30,80,()->app.approveRoad(index)).active=v.found()&&!app.busy;
             }
         }
+        button("+ Via ("+planner.waypoints.size()+")",156,height-92,100,()->{parent.pickEndpoint(3);minecraft.gui.setScreen(parent);}).active=!planner.busy()&&planner.waypoints.size()<16;
+        button(net.minecraft.network.chat.Component.translatable("cityplanner.clear_via").getString(),262,height-92,100,()->{planner.clearWaypoints();rebuildWidgets();}).active=!planner.busy()&&!planner.waypoints.isEmpty();
         int bottomWidth = (width-42)/4;
         button("Mapa", 12, height-28, bottomWidth, this::onClose);
         button(planner.mapPreview ? "Mapa: zap" : "Mapa: vyp", 18+bottomWidth, height-28, bottomWidth, () -> { planner.mapPreview = !planner.mapPreview; rebuildWidgets(); });
@@ -76,8 +79,8 @@ final class RoadPlanningScreen extends PlannerBaseScreen {
                     first = String.format(Locale.ROOT, "%.1f b · sklon %.1f %% · úpravy ~%.1f bloků³", m.length(), m.maxSlopePercent(), m.earthwork());
                     second = "Zásah: budovy "+m.buildingCells()+" · les "+m.forestCells()+" · voda "+m.waterCells()+" buněk";
                 }
-                text(g, first, 158, y, width-170, v.objective().color);
-                text(g, second, 158, y+12, width-170, MUTED);
+                text(g, first, 158, y, width-258, v.objective().color);
+                text(g, second, 158, y+12, width-258, MUTED);
             }
             if (height >= 330) profile(g);
         }

@@ -1,4 +1,4 @@
-# Architektura 0.3.0 BETA
+# Architektura 0.4.0 BETA
 
 - `scan/ScanBounds`: normalizované, zahrnující hranice, validace rozměrů a výšek.
 - `scan/WorldReader`: pouze dostupnost chunku a čtení bloku. Rozhraní nemá operaci zápisu.
@@ -73,3 +73,27 @@ nenačtených chunků by vyžadovalo samostatně navrženou serverovou / offline
   předpočítávají při obnově textury, nikoli pro celou plochu při každém snímku.
 - `SurveyStore.exportProposal`: čitelný Markdown s důvody a souhrnným dopadem,
   nejvýše 1000 řádky buněk před/po. Export ani náhled nemají realizační operaci.
+
+## Tablet a interoperabilita
+
+- Hlavní JAR stále deklaruje `environment: client` a neobsahuje registraci itemů.
+  `TabletScreen` je hlavní navigace z M a z mapy; používá stávající obrazovky skenu,
+  průzkumů a plánování. `ApprovedPlansScreen` zobrazuje trvalou lokální historii.
+- Samostatný source set `tablet` produkuje doplněk s jiným Fabric ID a `environment: *`.
+  `TabletAddon` registruje item a vlastní kategorii na obou stranách. `TabletClient`
+  zveřejní obsah kategorie pouze při podpoře serverového kanálu `availability`.
+  Hlavní klientská obsluha použití itemu kontroluje tento kanál a nemá přímou
+  závislost na třídách doplňku. Serverová obsluha kanálu nemění svět.
+- `BlockPalette`: validovaný neměnný soubor přesných ID. `ScanJob` přijímá snapshot,
+  registry čte dál pouze `MinecraftWorldReader` na vlastnícím herním vlákně s rozpočtem.
+  Pracovní vlákna nesmí číst živé chunky. Nenačtené buňky zůstávají UNKNOWN.
+- `RoadPlanner.planVia`: posloupnost A → Via1 → … → B pro každou cílovou funkci,
+  s kooperativním přerušením a kontrolou koridoru pro každý úsek.
+- `PlanArchive`: oddělené lokální JSON záznamy schválení a exporty, identita světa
+  a dimenze, atomic write, validace čtení a limit velikosti. Rekonstrukční buňky
+  nejsou vydávané za trasu. Schválení nemá žádnou stavební/síťovou realizační operaci.
+- `update/*` + `ClientUpdateChecker`: metadata přes bounded HTTP na daemon vlákně,
+  Fabric sémantické verze a predikáty, přesné ID/repozitář, session notification
+  budget a cooldown. `UpdateScreen` používá standardní Minecraft `OPEN_URL`.
+- `docs/road-builder-plan-v1.md` a JSON Schema definují exportní kontrakt;
+  v Road Builder repozitáři nebyly provedeny žádné změny ani přidán importer.

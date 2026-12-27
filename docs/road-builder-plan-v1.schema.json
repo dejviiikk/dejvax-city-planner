@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dejvax:city-planner:road-builder-plan:1",
+  "title": "City Planner read-only Road Builder plan v1",
+  "type": "object",
+  "required": ["schemaVersion", "format", "id", "kind", "approvedAt", "planningOnly", "demolitionAuthorized", "context", "width", "heightReference", "route"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "format": {"const": "dejvax-city-planner/road-builder-plan"},
+    "id": {"type": "string", "format": "uuid"},
+    "title": {"type": "string", "maxLength": 512},
+    "kind": {"enum": ["road", "reconstruction"]},
+    "approvedAt": {"type": "string", "format": "date-time"},
+    "planningOnly": {"const": true},
+    "demolitionAuthorized": {"const": false},
+    "context": {
+      "type": "object",
+      "required": ["worldId", "dimension", "surveyCreatedAt", "surveyRevision"],
+      "properties": {
+        "worldId": {"type": "string", "maxLength": 512},
+        "dimension": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"},
+        "surveyCreatedAt": {"type": "integer"},
+        "surveyRevision": {"type": "integer", "minimum": 0}
+      }
+    },
+    "width": {"enum": [1, 3, 5, 7, 9, 11, 13, 15]},
+    "heightReference": {"const": "block-top-y"},
+    "route": {"type": "array", "maxItems": 262144, "items": {"$ref": "#/$defs/point"}},
+    "waypoints": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/point"}},
+    "objective": {"enum": ["SHORTEST", "EARTHWORK", "BUILDINGS"]},
+    "materialProfile": {"type": "object", "properties": {"asphalt": {"type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$", "maxLength": 256}}},
+    "changes": {
+      "type": "array", "maxItems": 262144,
+      "items": {
+        "allOf": [{"$ref": "#/$defs/point"}],
+        "required": ["beforeCategory", "afterCategory", "beforeDirection", "afterDirection"],
+        "properties": {
+          "beforeCategory": {"type": "string"}, "afterCategory": {"type": "string"},
+          "beforeDirection": {"type": "integer", "minimum": 0, "maximum": 4},
+          "afterDirection": {"type": "integer", "minimum": 0, "maximum": 4}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "road"}}}, "then": {"required": ["objective", "waypoints"], "properties": {"route": {"minItems": 2}}}},
+    {"if": {"properties": {"kind": {"const": "reconstruction"}}}, "then": {"required": ["changes"], "properties": {"width": {"const": 1}, "route": {"maxItems": 0}, "changes": {"minItems": 1}}}}
+  ],
+  "$defs": {
+    "point": {"type": "object", "required": ["x", "y", "z"], "properties": {"x": {"type": "integer", "minimum": -30000000, "maximum": 30000000}, "y": {"type": "number", "minimum": -2048, "maximum": 2048}, "z": {"type": "integer", "minimum": -30000000, "maximum": 30000000}}}
+  }
+}

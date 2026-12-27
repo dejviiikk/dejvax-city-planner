@@ -39,9 +39,21 @@ public final class RoadPlanner {
         }
     }
     public RoadPlan plan(int from, int to, IntConsumer progress) {
+        return planVia(from,to,List.of(),progress);
+    }
+    public RoadPlan planVia(int from,int to,List<Integer> waypoints,IntConsumer progress){
+        if(waypoints.size()>16)throw new IllegalArgumentException("Maximum 16 waypoints");
+        List<Integer> stops=new ArrayList<>();stops.add(from);stops.addAll(waypoints);stops.add(to);
         List<RoadPlan.Variant> variants = new ArrayList<>();
         for (var objective : RoadPlan.Objective.values()) {
-            RoadNetwork.cancelled(); variants.add(search(from, to, objective)); progress.accept(variants.size());
+            RoadNetwork.cancelled();List<RoadPlan.Point> points=new ArrayList<>();double length=0,slope=0,earth=0;int buildings=0,forest=0,water=0;String failure="";
+            for(int leg=1;leg<stops.size();leg++){
+                var part=search(stops.get(leg-1),stops.get(leg),objective);
+                if(!part.found()){failure="Úsek "+leg+": "+part.failure();break;}
+                points.addAll(points.isEmpty()?part.points():part.points().subList(1,part.points().size()));
+                var m=part.metrics();length+=m.length();slope=Math.max(slope,m.maxSlopePercent());earth+=m.earthwork();buildings+=m.buildingCells();forest+=m.forestCells();water+=m.waterCells();
+            }
+            variants.add(failure.isEmpty()?new RoadPlan.Variant(objective,List.copyOf(points),new RoadPlan.Metrics(length,slope,earth,buildings,forest,water),""):failure(objective,failure));progress.accept(variants.size());
         }
         return new RoadPlan(from, to, settings, variants);
     }

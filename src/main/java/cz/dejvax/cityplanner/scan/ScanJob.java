@@ -5,13 +5,15 @@ public final class ScanJob {
     public enum State { SCANNING, ANALYZING, PAUSED, COMPLETE, CANCELLED }
     public final Survey survey;
     private final WorldReader world;
+    private final BlockPalette palette;
     private State state = State.SCANNING, resume = State.SCANNING;
     private int index, y, topY, builtCount;
     private BlockSample top = BlockSample.AIR;
     private boolean sign, farm, started;
     private RegionAnalyzer analyzer;
     private ContextAnalyzer context;
-    public ScanJob(Survey survey, WorldReader world) { this.survey = survey; this.world = world; }
+    public ScanJob(Survey survey, WorldReader world) { this(survey,world,BlockPalette.defaults()); }
+    public ScanJob(Survey survey,WorldReader world,BlockPalette palette){this.survey=survey;this.world=world;this.palette=palette;}
     public static ScanJob loaded(Survey survey) {
         ScanJob job = new ScanJob(survey, null); job.state = State.ANALYZING; job.analyzer = new RegionAnalyzer(survey); return job;
     }
@@ -46,11 +48,11 @@ public final class ScanJob {
             BlockSample block = world.block(x, y, z);
             if (!block.air()) {
                 if (topY == Short.MIN_VALUE) { topY = y; top = block; }
-                sign |= Classifier.sign(block.id()); farm |= block.crop() || block.id().equals("minecraft:farmland");
+                sign |= palette.signs().contains(block.id())||Classifier.sign(block.id()); farm |= block.crop() || block.id().equals("minecraft:farmland");
                 if (Classifier.construction(block.id())) builtCount++;
             }
             if (--y < survey.bounds.minY()) {
-                var guess = Classifier.classify(top, sign, builtCount >= 3, farm);
+                var guess = Classifier.classify(top, sign, builtCount >= 3, farm,palette);
                 survey.heights[index] = (short) topY; survey.surface[index] = top.id();
                 survey.categories[index] = (byte) guess.category().ordinal(); survey.confidence[index] = (byte) guess.confidence();
                 finishMissing();

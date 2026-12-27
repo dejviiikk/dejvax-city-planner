@@ -35,6 +35,7 @@ public final class OptimizationController {
         }
     }
     public boolean busy(){return task!=null;}
+    public boolean current(Survey survey){return source==survey&&survey!=null&&survey.revision==revision;}
     public void cancel(){if(task!=null){task.cancel(true);task=null;status="Výpočet zrušen.";}}
     public void configure(OptimizationRules value){cancel();rules=value;report=null;preview=null;visible=false;analyze();}
     public void analyze(){
