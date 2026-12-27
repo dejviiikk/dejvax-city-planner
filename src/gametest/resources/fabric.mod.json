@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "dejvax-city-planner-test",
+  "version": "1.0.0",
+  "name": "City Planner client smoke tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["cz.dejvax.cityplanner.client.PlannerClientTest"]
+  }
+}

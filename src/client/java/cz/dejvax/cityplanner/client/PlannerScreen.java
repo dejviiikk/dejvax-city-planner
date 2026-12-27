@@ -1,0 +1,171 @@
+package cz.dejvax.cityplanner.client;
+
+import cz.dejvax.cityplanner.scan.*;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import java.util.EnumSet;
+
+public final class PlannerScreen extends PlannerBaseScreen {
+    private static final Identifier MAP = Identifier.fromNamespaceAndPath("dejvax_city_planner", "survey_map");
+    final EnumSet<Category> visible = EnumSet.allOf(Category.class);
+    private DynamicTexture texture;
+    private Survey displayed;
+    private int revision = -1, ticks, selected = -1;
+    private double zoom = 1, panX, panY, pressX, pressY;
+    private boolean fitted, dragging, moved, heightView;
+    private Button start, pause, stop, save, library, missing, apply;
+    public PlannerScreen() { super("Dejvax City Planner · World Scanner"); }
+    private int mapRight() { return width - 162; }
+    private int mapBottom() { return height - 52; }
+    @Override protected void init() {
+        int gap = 4, w = (width - 24 - 6 * gap) / 7;
+        start = button("Nový sken", 12, 35, w, () -> minecraft.gui.setScreen(new ScanSetupScreen(this)));
+        pause = button("Pauza", 12 + (w + gap), 35, w, () -> app.job.pauseOrResume());
+        stop = button("Ukončit", 12 + 2 * (w + gap), 35, w, () -> { app.job.cancel(); app.status = "Sken ukončen. Částečný průzkum lze uložit."; });
+        save = button("Uložit", 12 + 3 * (w + gap), 35, w, app::save);
+        library = button("Uložené", 12 + 4 * (w + gap), 35, w, () -> minecraft.gui.setScreen(new SurveyLibraryScreen(this)));
+        missing = button("Chunky", 12 + 5 * (w + gap), 35, w, () -> minecraft.gui.setScreen(new MissingChunksScreen(this)));
+        button("Vrstvy", 12 + 6 * (w + gap), 35, w, () -> minecraft.gui.setScreen(new LayersScreen(this)));
+        int side = width - 150;
+        button(heightView ? "Mapa: výšky" : "Mapa: objekty", side, 65, 138, () -> { heightView = !heightView; invalidateTexture(); rebuildWidgets(); });
+        apply = button("Detail / oprava", side, height - 76, 138, () -> minecraft.gui.setScreen(new ObjectDetailScreen(this, selected)));
+        updateButtons(); updateTexture();
+    }
+    public void resetView() { displayed = null; selected = -1; fitted = false; }
+    void invalidateTexture() { revision = -1; }
+    private void updateButtons() {
+        var job = app.job; boolean active = job != null && job.active();
+        start.active = library.active = !app.busy && !active;
+        pause.active = stop.active = active;
+        pause.setMessage(Component.literal(job != null && job.state() == ScanJob.State.PAUSED ? "Pokračovat" : "Pauza"));
+        save.active = !app.busy && job != null && !active;
+        missing.active = app.survey() != null;
+        boolean editable = job != null && job.state() == ScanJob.State.COMPLETE && selected >= 0 && app.survey().categories[selected] != Category.UNKNOWN.ordinal();
+        apply.active = editable;
+    }
+    @Override public void tick() { updateButtons(); if (++ticks % 5 == 0) updateTexture(); }
+    private void updateTexture() {
+        Survey s = app.survey(); if (s == null) return;
+        if (displayed != s) {
+            if (texture != null) minecraft.getTextureManager().release(MAP);
+            displayed = s; selected = -1; fitted = false; revision = -1;
+            texture = new DynamicTexture("City Planner survey", s.bounds.width(), s.bounds.depth(), false);
+            minecraft.getTextureManager().register(MAP, texture);
+        } else if (texture == null) {
+            texture = new DynamicTexture("City Planner survey", s.bounds.width(), s.bounds.depth(), false);
+            minecraft.getTextureManager().register(MAP, texture); revision = -1;
+        }
+        if (revision == s.revision) return;
+        var pixels = texture.getPixels();
+        for (int i = 0; i < s.bounds.size(); i++) {
+            Category type = s.category(i); int x = i % s.bounds.width(), z = i / s.bounds.width();
+            int color = visible.contains(type) ? type.color : 0xFF182331;
+            if (type == Category.UNKNOWN && visible.contains(type)) color = ((x / 8 + z / 8) % 2 == 0) ? 0xFF293342 : 0xFF364356;
+            else if (heightView && visible.contains(type) && s.heights[i] != Short.MIN_VALUE) {
+                float t = (float)(s.heights[i] - s.bounds.minY()) / Math.max(1, s.bounds.maxY() - s.bounds.minY());
+                int r = (int)(45 + t * 190), g = (int)(78 + t * 155), b = (int)(100 + t * 125);
+                color = 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+            pixels.setPixel(x, z, color);
+        }
+        texture.upload(); revision = s.revision;
+    }
+    private double scale() { return Math.min((mapRight() - 12.0) / displayed.bounds.width(), (mapBottom() - 65.0) / displayed.bounds.depth()) * zoom; }
+    private double originX() { return (12 + mapRight()) / 2.0 - displayed.bounds.width() * scale() / 2 + panX; }
+    private double originY() { return (65 + mapBottom()) / 2.0 - displayed.bounds.depth() * scale() / 2 + panY; }
+    private boolean onMap(double x, double y) { return x >= 12 && x < mapRight() && y >= 65 && y < mapBottom(); }
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+        super.extractRenderState(g, mx, my, dt);
+        g.fill(12, 65, mapRight(), mapBottom(), 0xFF111E2C);
+        g.outline(12, 65, mapRight() - 12, mapBottom() - 65, 0xFF324357);
+        Survey s = app.survey();
+        if (s != null && displayed == s && texture != null) {
+            if (!fitted) { zoom = 1; panX = panY = 0; fitted = true; }
+            int x = (int)originX(), y = (int)originY();
+            g.enableScissor(12, 65, mapRight(), mapBottom());
+            g.blit(MAP, x, y, x + Math.max(1, (int)(s.bounds.width() * scale())), y + Math.max(1, (int)(s.bounds.depth() * scale())), 0, 1, 0, 1);
+            if (selected >= 0) {
+                int sx = (int)(originX() + (selected % s.bounds.width()) * scale()), sy = (int)(originY() + (selected / s.bounds.width()) * scale());
+                int size = Math.max(3, (int)Math.ceil(scale())); g.outline(sx, sy, size, size, 0xFFFFFFFF);
+                int region = s.regions[selected];
+                if (region >= 0 && region < s.objects.size()) {
+                    var object = s.objects.get(region);
+                    g.outline((int)(originX() + (object.minX() - s.bounds.minX()) * scale()), (int)(originY() + (object.minZ() - s.bounds.minZ()) * scale()),
+                            Math.max(1, (int)((object.maxX() - object.minX() + 1) * scale())), Math.max(1, (int)((object.maxZ() - object.minZ() + 1) * scale())), 0xFF7BD9B3);
+                }
+            }
+            g.disableScissor();
+            text(g, "N ↑   ·   " + s.bounds.width() + " × " + s.bounds.depth() + " bloků", 18, 70, mapRight() - 24, TEXT);
+            inspect(g, s);
+        } else {
+            text(g, "Začni tlačítkem Nový sken.", 24, 90, mapRight() - 36, TEXT);
+            text(g, "Výběr ve světě: [ a ]", 24, 106, mapRight() - 36, MUTED);
+        }
+        String progress = s == null ? "Svět pouze pro čtení" : stateName() + " · " + (100L * s.visited / s.bounds.size()) + "% · " + s.objects.size() + " objektů · " + s.missing.size() + " chybějících chunků";
+        text(g, progress, 12, height - 42, width - 24, ACCENT);
+        text(g, app.status, 12, height - 29, width - 24, MUTED);
+        text(g, "Kolečko: zoom · tažení: posun · klik: objekt · pravé tlačítko: celá mapa · Esc: zavřít", 12, height - 15, width - 24, MUTED);
+    }
+    private String stateName() {
+        return switch (app.job.state()) {
+            case SCANNING -> "Skenování"; case ANALYZING -> "Analýza"; case PAUSED -> "Pozastaveno";
+            case COMPLETE -> "Dokončeno"; case CANCELLED -> "Ukončeno";
+        };
+    }
+    private void inspect(GuiGraphicsExtractor g, Survey s) {
+        int x = width - 150, y = 91, maxY = height - 84;
+        if (selected < 0) { text(g, "Vyber bod na mapě.", x, y, 138, MUTED); return; }
+        String[] lines = {
+                s.category(selected).label,
+                "X " + s.bounds.x(selected) + " · Z " + s.bounds.z(selected),
+                s.heights[selected] == Short.MIN_VALUE ? "Výška: bez dat" : "Výška Y: " + s.heights[selected],
+                s.overrides[selected] >= 0 ? "Ručně opraveno" : "Jistota: " + s.confidence[selected] + " %",
+                s.surface[selected].replace("minecraft:", ""),
+                s.regions[selected] < 0 || s.regions[selected] >= s.objects.size() ? "Bez objektu" : "Plocha: " + s.objects.get(s.regions[selected]).area() + " bloků²"
+        };
+        for (String line : lines) { if (y + 9 > maxY) break; text(g, line, x, y, 138, y == 91 ? ACCENT : TEXT); y += 12; }
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (displayed != null && onMap(event.x(), event.y())) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) { zoom = 1; panX = panY = 0; return true; }
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) { dragging = true; moved = false; pressX = event.x(); pressY = event.y(); return true; }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging) {
+            if (Math.hypot(event.x() - pressX, event.y() - pressY) > 3) moved = true;
+            if (moved) { panX += dx; panY += dy; } return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging) {
+            dragging = false;
+            if (!moved && displayed != null && onMap(event.x(), event.y())) {
+                int x = (int)Math.floor((event.x() - originX()) / scale()), z = (int)Math.floor((event.y() - originY()) / scale());
+                selected = x >= 0 && z >= 0 && x < displayed.bounds.width() && z < displayed.bounds.depth() ? z * displayed.bounds.width() + x : -1;
+                updateButtons();
+            }
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (displayed != null && onMap(x, y)) {
+            double old = scale(), bx = (x - originX()) / old, bz = (y - originY()) / old;
+            zoom = Math.clamp(zoom * Math.pow(1.2, vertical), 0.25, 32);
+            panX += x - (originX() + bx * scale()); panY += y - (originY() + bz * scale()); return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
+    @Override public void removed() {
+        if (texture != null) { minecraft.getTextureManager().release(MAP); texture = null; }
+        dragging = false;
+    }
+}
