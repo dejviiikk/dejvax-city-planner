@@ -3,7 +3,7 @@
   "id": "dejvax_city_planner",
   "version": "${version}",
   "name": "Dejvax City Planner",
-  "description": "Advanced World Scanner + Intelligent Road Planning: read-only city surveys, road alternatives and in-world previews.",
+  "description": "World scanning, intelligent road planning and existing city optimization with read-only before/after previews.",
   "authors": ["dejviiikk"],
   "environment": "client",
   "entrypoints": {"client": ["cz.dejvax.cityplanner.client.CityPlannerClient"]},

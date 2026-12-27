@@ -28,12 +28,14 @@ public final class CityPlannerClient implements ClientModInitializer {
     private KeyMapping open;
     public int[] point1, point2;
     public final PlanningController planning = new PlanningController();
+    public final OptimizationController optimization=new OptimizationController();
     @Override public void onInitializeClient() {
         INSTANCE = this;
         register();
     }
     private void register() {
         RoadPreview.register();
+        OptimizationPreview.register();
         open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dejvax_city_planner.open", InputConstants.KEY_M,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("dejvax_city_planner", "planner"))));
         var first = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dejvax_city_planner.first", InputConstants.KEY_LBRACKET, open.getCategory()));
@@ -47,6 +49,8 @@ public final class CityPlannerClient implements ClientModInitializer {
             }
             if (client.level != null && job != null) job.tick(2_000_000, 8192);
             planning.tick(job);
+            optimization.tick(job,planning.settings);
+            OptimizationPreview.publish(optimization.preview,optimization.after,optimization.visible);
             while (open.consumeClick()) if (client.level != null && client.gui.screen() == null) client.gui.setScreen(new PlannerScreen());
             while (first.consumeClick()) select(client, true);
             while (second.consumeClick()) select(client, false);
@@ -86,6 +90,11 @@ public final class CityPlannerClient implements ClientModInitializer {
         if (busy || survey() == null) return;
         var snapshot = survey().snapshot(); var store = store();
         async(() -> store.exportMissing(snapshot), path -> status = "Seznam chunků: " + path.getFileName());
+    }
+    public void exportProposal(){
+        if(busy||survey()==null||optimization.preview==null)return;
+        var snapshot=survey().snapshot();var preview=optimization.preview;var store=store();
+        async(()->store.exportProposal(snapshot,preview),path->status="Export návrhu: "+path.getFileName());
     }
     public void list(Consumer<List<Path>> callback) {
         if (busy || worldKey == null) return;

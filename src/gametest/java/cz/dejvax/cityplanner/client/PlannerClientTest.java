@@ -123,6 +123,41 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 require(planner.busy(),"Replanning did not start"); planner.cancel(); require(!planner.busy(),"Cancellation did not clear pending task");
             });
             context.setScreen(PlannerScreen::new);
+            context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
+            context.clickScreenButton("Optimalizace města");context.waitForScreen(OptimizationScreen.class);
+            context.takeScreenshot("13-city-optimization");
+            context.clickScreenButton("Pravidla");context.waitForScreen(OptimizationRulesScreen.class);
+            context.takeScreenshot("14-optimization-rules");context.clickScreenButton("Použít pravidla");
+            context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy());
+            context.clickScreenButton("Jednosměrky");context.waitForScreen(TrafficAnnotationScreen.class);
+            context.runOnClient(client->{
+                var boxes=client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.EditBox).map(c->(net.minecraft.client.gui.components.EditBox)c).toList();
+                boxes.get(0).setValue(""+x0);boxes.get(1).setValue(""+z0);boxes.get(2).setValue(""+(x0+15));boxes.get(3).setValue(""+(z0+3));
+            });
+            context.clickScreenButton("Směr: Neurčeno / obousměrně");
+            context.takeScreenshot("15-one-way-annotation");context.clickScreenButton("Uložit označení do mapy");
+            context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
+            context.waitFor(client->client.gui.screen().children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().startsWith("Budova bez přístupu")));
+            String proposalButton=context.computeOnClient(client->client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button)
+                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.startsWith("Budova bez přístupu")).findFirst().orElseThrow());
+            context.clickScreenButton(proposalButton);context.waitForScreen(ProposalDetailScreen.class);
+            context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy());
+            context.runOnClient(client->{var preview=CityPlannerClient.INSTANCE.optimization.preview;require(preview!=null,"Missing proposal preview: "+CityPlannerClient.INSTANCE.optimization.status);require(preview.feasible(),preview.limitation());require(preview.impact().buildings()==0,"Access proposal touches building");});
+            context.waitTicks(2);context.takeScreenshot("16-proposal-detail");
+            context.clickScreenButton("Export návrhu");context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.clickScreenButton("Po");context.clickScreenButton("Mapa / náhled");context.waitForScreen(PlannerScreen.class);context.waitTicks(6);
+            context.takeScreenshot("17-city-after-map");context.setScreen(()->null);
+            context.waitFor(client->OptimizationPreview.lastRenderedCells>0);context.takeScreenshot("18-city-after-world");
+            context.runOnClient(client->CityPlannerClient.INSTANCE.optimization.after=false);context.waitTicks(3);
+            context.takeScreenshot("19-city-before-world");
+            context.runOnClient(client->{CityPlannerClient.INSTANCE.optimization.visible=false;require(CityPlannerClient.INSTANCE.survey().roadDirections[0]==1,"Traffic annotation changed during preview");});
+            context.waitTicks(3);context.runOnClient(client->require(OptimizationPreview.lastRenderedCells==0,"Optimization preview did not hide"));
+            context.setScreen(PlannerScreen::new);context.clickScreenButton("Uložit");context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.clickScreenButton("Uložené");context.waitForScreen(SurveyLibraryScreen.class);context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            String annotatedSaved=context.computeOnClient(client->client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button)
+                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.matches("[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}.*")).findFirst().orElseThrow());
+            context.clickScreenButton(annotatedSaved);context.waitFor(client->!CityPlannerClient.INSTANCE.busy&&CityPlannerClient.INSTANCE.job.state()==ScanJob.State.COMPLETE);
+            context.runOnClient(client->require(CityPlannerClient.INSTANCE.survey().roadDirections[0]==1,"Traffic annotation did not survive saved survey reload"));
             singleplayer.getServer().runOnServer(server -> {
                 var level = server.overworld();
                 require(level.getBlockState(new BlockPos(x0 + 7, 104, z0 + 7)).is(Blocks.BRICKS), "Scanner changed building");
@@ -133,6 +168,7 @@ public final class PlannerClientTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 require(CityPlannerClient.INSTANCE.survey().missing.size() == 1, "Unloaded chunk was not reported");
                 require(CityPlannerClient.INSTANCE.planning.plan == null, "Old road preview survived a replacement survey");
+                require(CityPlannerClient.INSTANCE.optimization.preview==null,"Optimization preview survived a replacement survey");
             });
             context.clickScreenButton("Chunky"); context.waitForScreen(MissingChunksScreen.class);
             context.clickScreenButton("Export CSV"); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);

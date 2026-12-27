@@ -1,6 +1,7 @@
 package cz.dejvax.cityplanner.storage;
 
 import cz.dejvax.cityplanner.scan.*;
+import cz.dejvax.cityplanner.optimization.CityProposal;
 import java.io.*;
 import java.nio.file.*;
 import java.security.*;
@@ -22,7 +23,7 @@ public final class SurveyStore {
         Path temporary = Files.createTempFile(directory, "survey-", ".tmp");
         try {
             try (var out = new DataOutputStream(new GZIPOutputStream(Files.newOutputStream(temporary)))) {
-                out.writeInt(MAGIC); out.writeInt(2); out.writeUTF(survey.worldKey); out.writeLong(survey.createdAt);
+                out.writeInt(MAGIC); out.writeInt(3); out.writeUTF(survey.worldKey); out.writeLong(survey.createdAt);
                 var b = survey.bounds;
                 for (int v : new int[]{b.minX(), b.minZ(), b.maxX(), b.maxZ(), b.minY(), b.maxY()}) out.writeInt(v);
                 out.writeInt(survey.visited);
@@ -34,6 +35,7 @@ public final class SurveyStore {
                 for (var c : survey.missing) { out.writeInt(c.x()); out.writeInt(c.z()); }
                 byte[] protectedCells = survey.protectedLand.toByteArray();
                 out.writeInt(protectedCells.length); out.write(protectedCells);
+                out.writeInt(survey.roadDirections.length);out.write(survey.roadDirections);
             }
             try { Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
             catch (AtomicMoveNotSupportedException e) { Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING); }
@@ -52,7 +54,7 @@ public final class SurveyStore {
         try (var in = new DataInputStream(new GZIPInputStream(Files.newInputStream(path)))) {
             if (in.readInt() != MAGIC) throw new IOException("Nepodporovaný formát průzkumu.");
             int version = in.readInt();
-            if (version < 1 || version > 2) throw new IOException("Nepodporovaný formát průzkumu.");
+            if (version < 1 || version > 3) throw new IOException("Nepodporovaný formát průzkumu.");
             String world = in.readUTF();
             if (!world.equals(expectedWorld)) throw new IOException("Průzkum patří jinému světu nebo dimenzi.");
             long created = in.readLong();
@@ -83,6 +85,11 @@ public final class SurveyStore {
                 byte[] data = new byte[bytes]; in.readFully(data); s.protectedLand.or(BitSet.valueOf(data));
                 if (s.protectedLand.length() > b.size()) throw new IOException("Ochrana mimo průzkum.");
             }
+            if(version>=3) {
+                if(in.readInt()!=b.size())throw new IOException("Neplatný rozsah dopravních poznámek.");
+                in.readFully(s.roadDirections);
+                for(byte direction:s.roadDirections)if(direction<0||direction>4)throw new IOException("Neplatný směr dopravy.");
+            }
             if (in.read() != -1) throw new IOException("Neočekávaná data za průzkumem.");
             return s;
         }
@@ -93,5 +100,24 @@ public final class SurveyStore {
         StringBuilder text = new StringBuilder("chunk_x,chunk_z,min_block_x,min_block_z\n");
         for (var c : survey.missing) text.append(c.x()).append(',').append(c.z()).append(',').append(c.x() * 16).append(',').append(c.z() * 16).append('\n');
         Files.writeString(target, text); return target;
+    }
+    public Path exportProposal(Survey survey,CityProposal.Preview preview)throws IOException{
+        Files.createDirectories(directory);var p=preview.proposal();var impact=preview.impact();
+        StringBuilder text=new StringBuilder("# ").append(p.solution().label).append("\n\n");
+        text.append("Problém: ").append(p.problem().label).append("\n\nDůvod: ").append(p.reason()).append("\n\n");
+        for(String change:p.changes())text.append("- ").append(change).append('\n');
+        text.append("\nDopad: ").append(impact.cells()).append(" buněk, změna povrchu/režimu ").append(impact.changedSurface())
+                .append(", budovy ").append(impact.buildings()).append(", les ").append(impact.forest()).append(", voda ").append(impact.water())
+                .append(", ochrany ").append(impact.protectedCells()).append(", neznámé ").append(impact.unknown()).append(", mimo mapu ").append(impact.outside()).append(".\n\n")
+                .append("Odhad zemních úprav: ").append(impact.earthwork()).append(" bloků³.\n\n").append(preview.limitation()).append("\n\n")
+                .append("Pouze návrh. Export neprovádí změny světa a není souhlasem s demolicí.\n\n")
+                .append("| X | Z | Před | Po | Směr před | Směr po | Y po |\n|---|---|---|---|---|---|---|\n");
+        int count=0;for(var c:preview.changes()){
+            if(count++>=1000){text.append("\nTabulka zkrácena na 1000 buněk; celkový dopad je uveden výše.\n");break;}
+            text.append('|').append(survey.bounds.x(c.index())).append('|').append(survey.bounds.z(c.index())).append('|')
+                    .append(survey.category(c.index()).label).append('|').append(c.category().label).append('|').append(survey.roadDirections[c.index()])
+                    .append('|').append(c.direction()).append('|').append(c.y()).append("|\n");
+        }
+        Path target=directory.resolve("proposal-"+survey.createdAt+"-"+p.id()+".md");Files.writeString(target,text.toString());return target;
     }
 }

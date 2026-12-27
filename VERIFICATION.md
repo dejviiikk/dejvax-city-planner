@@ -1,4 +1,4 @@
-# Ověření 0.2.0-alpha
+# Ověření 0.3.0-beta
 
 Datum: 27. prosince 2026. Prostředí: Windows, Temurin JDK 25.0.5,
 Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
@@ -7,7 +7,7 @@ Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
 
 `gradlew.bat build`:
 
-- 25 JUnit testů: 10 pro skener a úložiště, 15 pro plánování.
+- 41 JUnit testů: 10 pro skener a úložiště, 15 pro plánování a 16 pro optimalizaci.
   Žádné selhání, chyba ani přeskočený test.
 - Obrácené rohy, záporné souřadnice, validace rozměrů a výškového intervalu.
 - Počet čtení omezený na krok, pauza, pokračování, ukončení.
@@ -27,6 +27,17 @@ Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
 - Přerušení práce, validace nastavení a vysvětlené neúspěchy hledání.
 - Návrh přes syntetickou rovinu 512 × 512 ve všech třech variantách a ověření
   zakázaného koridoru při obou preferencích vedení silnice.
+- Optimalizace: oddělené sítě, změřené objížďky, přerušené chodníky, skutečný
+  rozpoznaný přístup k budově, volné plochy, úzké silnice, stísněná větvení a výškově
+  přerušené napojení; konkrétní důvody a potřebné změny.
+- Dopad rozšíření na chráněnou budovu, neprůchodnost neznámých dat a vysvětlení
+  nenalezeného řešení; nemožnost změnit vstupní průzkum samotným návrhem.
+- Jednosměrky vyžadují ruční anotaci; porovnání původní a obrácené dosažitelnosti
+  se zachováním původního směru ve vstupních datech.
+- Dopravní anotace ve formátu v3, čtení v2 i v1, odmítnutí poškozeného směru,
+  nezávislá kopie a odstranění poznámky po překlasifikování silniční buňky.
+- Markdown export s důvodem, dopadem a tabulkou před/po.
+- Ohraničený počet nálezů i při syntetické optimalizaci plochy 512 × 512.
 
 `gradlew.bat runClientGameTest`:
 
@@ -44,9 +55,16 @@ Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
 - Náhled zvolené trasy v mapě a vykreslení barevných čar přímo ve světě,
   včetně vypnutí grafiky bez změny bloků.
 - Zrušení opakovaného výpočtu a odstranění starého plánu po nahrazení průzkumu.
+- Přehled optimalizace, obrazovka pravidel a ruční označení jednosměrného režimu.
+- Přepočet po změně poznámky a výběr aktuálního nálezu z nově vytvořeného seznamu.
+- Konkrétní řešení přístupu k budově, nulový zásah do stavby a export návrhu.
+- Náhled Po na mapě i ve světě, přepnutí Před ve světě a vypnutí zvýraznění.
+- Zachování směrové poznámky během náhledu, uložení a opětovné načtení.
+- Odstranění náhledu optimalizace při nahrazení průzkumu.
 - Sken vzdáleného nenačteného chunku, jeho výpis a export CSV.
 - Kontrola zachování testovací budovy a silnice na serveru po skenování.
-- Dvanáct screenshotů včetně nastavení, přehledu variant, mapy i světového náhledu.
+- Devatenáct screenshotů včetně nastavení, přehledů, detailu návrhu, mapového
+  a světového porovnání před/po.
 
 Klient používal OpenGL na Intel HD Graphics P630. Log vývojového klienta může
 obsahovat upozornění na neexistující prázdnou cestu klientských resources,
@@ -68,3 +86,6 @@ Přesnost heuristik není měřená na referenční sadě měst. Test 512 × 512
 ověření syntetického plánovacího vstupu; nenahrazuje měření FPS v reálném městě.
 Mosty jsou testované jako povolení / zákaz vodního koridoru, nikoli statika
 stavební konstrukce. Návrhy nepředstavují simulaci provozu a víceúrovňových komunikací.
+Geometrické heuristiky optimalizace nejsou ověřené na referenční sadě reálných měst;
+návrhy křižovatek a parkovišť jsou koncepční. Směrový model vychází pouze z ručních
+poznámek, nikoli z automatického čtení orientace dopravních značek.
