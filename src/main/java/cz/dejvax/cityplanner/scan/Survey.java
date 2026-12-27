@@ -12,6 +12,7 @@ public final class Survey {
     public final byte[] categories, confidence, overrides;
     public final String[] surface;
     public final int[] regions;
+    public final BitSet protectedLand = new BitSet();
     public final Set<MissingChunk> missing = new LinkedHashSet<>();
     public final List<Region> objects = new ArrayList<>();
     public int visited, revision;
@@ -31,6 +32,11 @@ public final class Survey {
         revision++;
     }
     public void clearCorrections() { Arrays.fill(overrides, (byte)-1); revision++; }
+    public void protectRegion(int index, boolean protect) {
+        int region = regions[index];
+        for (int i = 0; i < regions.length; i++) if (i == index || (region >= 0 && regions[i] == region)) protectedLand.set(i, protect);
+        revision++;
+    }
     public Survey snapshot() {
         Survey copy = new Survey(bounds, worldKey, createdAt);
         System.arraycopy(heights, 0, copy.heights, 0, heights.length);
@@ -38,7 +44,7 @@ public final class Survey {
         System.arraycopy(confidence, 0, copy.confidence, 0, confidence.length);
         System.arraycopy(overrides, 0, copy.overrides, 0, overrides.length);
         System.arraycopy(surface, 0, copy.surface, 0, surface.length);
-        copy.missing.addAll(missing); copy.visited = visited;
+        copy.missing.addAll(missing); copy.visited = visited; copy.protectedLand.or(protectedLand); copy.revision = revision;
         return copy;
     }
 }

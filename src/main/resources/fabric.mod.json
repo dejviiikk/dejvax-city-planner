@@ -3,7 +3,7 @@
   "id": "dejvax_city_planner",
   "version": "${version}",
   "name": "Dejvax City Planner",
-  "description": "Advanced World Scanner: read-only city surveys, interactive map and manual classification.",
+  "description": "Advanced World Scanner + Intelligent Road Planning: read-only city surveys, road alternatives and in-world previews.",
   "authors": ["dejviiikk"],
   "environment": "client",
   "entrypoints": {"client": ["cz.dejvax.cityplanner.client.CityPlannerClient"]},

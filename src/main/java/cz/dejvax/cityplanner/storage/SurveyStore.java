@@ -22,7 +22,7 @@ public final class SurveyStore {
         Path temporary = Files.createTempFile(directory, "survey-", ".tmp");
         try {
             try (var out = new DataOutputStream(new GZIPOutputStream(Files.newOutputStream(temporary)))) {
-                out.writeInt(MAGIC); out.writeInt(1); out.writeUTF(survey.worldKey); out.writeLong(survey.createdAt);
+                out.writeInt(MAGIC); out.writeInt(2); out.writeUTF(survey.worldKey); out.writeLong(survey.createdAt);
                 var b = survey.bounds;
                 for (int v : new int[]{b.minX(), b.minZ(), b.maxX(), b.maxZ(), b.minY(), b.maxY()}) out.writeInt(v);
                 out.writeInt(survey.visited);
@@ -32,6 +32,8 @@ public final class SurveyStore {
                 }
                 out.writeInt(survey.missing.size());
                 for (var c : survey.missing) { out.writeInt(c.x()); out.writeInt(c.z()); }
+                byte[] protectedCells = survey.protectedLand.toByteArray();
+                out.writeInt(protectedCells.length); out.write(protectedCells);
             }
             try { Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
             catch (AtomicMoveNotSupportedException e) { Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING); }
@@ -48,7 +50,9 @@ public final class SurveyStore {
     public Survey load(Path path, String expectedWorld) throws IOException {
         if (!path.toAbsolutePath().normalize().getParent().equals(directory.toAbsolutePath().normalize())) throw new IOException("Neplatná cesta průzkumu.");
         try (var in = new DataInputStream(new GZIPInputStream(Files.newInputStream(path)))) {
-            if (in.readInt() != MAGIC || in.readInt() != 1) throw new IOException("Nepodporovaný formát průzkumu.");
+            if (in.readInt() != MAGIC) throw new IOException("Nepodporovaný formát průzkumu.");
+            int version = in.readInt();
+            if (version < 1 || version > 2) throw new IOException("Nepodporovaný formát průzkumu.");
             String world = in.readUTF();
             if (!world.equals(expectedWorld)) throw new IOException("Průzkum patří jinému světu nebo dimenzi.");
             long created = in.readLong();
@@ -72,6 +76,12 @@ public final class SurveyStore {
                 int x = in.readInt(), z = in.readInt();
                 if (x < (b.minX() >> 4) || x > (b.maxX() >> 4) || z < (b.minZ() >> 4) || z > (b.maxZ() >> 4)) throw new IOException("Chunk mimo oblast.");
                 s.missing.add(new Survey.MissingChunk(x, z));
+            }
+            if (version >= 2) {
+                int bytes = in.readInt();
+                if (bytes < 0 || bytes > (b.size()+7)/8) throw new IOException("Neplatná ochrana pozemků.");
+                byte[] data = new byte[bytes]; in.readFully(data); s.protectedLand.or(BitSet.valueOf(data));
+                if (s.protectedLand.length() > b.size()) throw new IOException("Ochrana mimo průzkum.");
             }
             if (in.read() != -1) throw new IOException("Neočekávaná data za průzkumem.");
             return s;

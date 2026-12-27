@@ -2,6 +2,7 @@ package cz.dejvax.cityplanner.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import cz.dejvax.cityplanner.scan.*;
+import cz.dejvax.cityplanner.planning.*;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -60,7 +61,8 @@ public final class PlannerClientTest implements FabricClientGameTest {
             });
             context.takeScreenshot("02-survey-map");
             context.clickScreenButton("Detail / oprava"); context.waitForScreen(ObjectDetailScreen.class);
-            context.takeScreenshot("03-object-detail"); context.clickScreenButton("Použít");
+            context.takeScreenshot("03-object-detail"); context.clickScreenButton("Chránit pozemek");
+            context.clickScreenButton("Detail / oprava"); context.clickScreenButton("Použít");
             context.clickScreenButton("Vrstvy"); context.waitForScreen(LayersScreen.class);
             context.takeScreenshot("04-layers"); context.clickScreenButton("Zpět na mapu");
             context.clickScreenButton("Uložit"); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);
@@ -76,7 +78,51 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 var s = CityPlannerClient.INSTANCE.survey();
                 require(s.heights[8 * 16 + 8] == 104, "Saved map height was not restored");
                 require(s.overrides[8 * 16 + 8] >= 0, "Manual correction was not restored");
+                require(s.protectedLand.get(8 * 16 + 8), "Protected parcel was not restored");
             });
+            context.waitFor(client -> !CityPlannerClient.INSTANCE.planning.busy() && CityPlannerClient.INSTANCE.planning.network != null);
+            context.clickScreenButton("Plánování silnic"); context.waitForScreen(RoadPlanningScreen.class);
+            context.takeScreenshot("07-road-network");
+            context.clickScreenButton("Analýza / místa"); context.waitForScreen(NetworkDetailsScreen.class);
+            context.takeScreenshot("08-network-places"); context.clickScreenButton("Zpět");
+            context.clickScreenButton("Nastavení"); context.waitForScreen(PlanningSettingsScreen.class);
+            context.runOnClient(client -> {
+                var boxes = client.gui.screen().children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox)
+                        .map(c -> (net.minecraft.client.gui.components.EditBox)c).toList();
+                boxes.get(1).setValue("1");
+            });
+            context.takeScreenshot("09-road-settings"); context.clickScreenButton("Použít nastavení");
+            context.clickScreenButton("Bod A"); context.waitForScreen(PlannerScreen.class); context.waitTicks(2);
+            selectMapPoint(context, 5, 5);
+            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton("Bod B"); context.waitTicks(2);
+            selectMapPoint(context, 10, 11);
+            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton("3 varianty");
+            context.waitFor(client -> !CityPlannerClient.INSTANCE.planning.busy() && CityPlannerClient.INSTANCE.planning.plan != null);
+            context.runOnClient(client -> {
+                var planner = CityPlannerClient.INSTANCE.planning;
+                require(planner.plan.variants().size() == 3, "Three road objectives missing");
+                for (var v : planner.plan.variants()) {
+                    require(v.found(), "Fixture road search failed: "+v.failure());
+                    require(v.metrics().buildingCells() == 0, "Road crossed an avoided building");
+                    require(v.metrics().maxSlopePercent() <= planner.settings.maxSlopePercent()+1e-6, "Slope limit violated");
+                }
+            });
+            context.waitTicks(2); context.takeScreenshot("10-road-variants");
+            context.clickScreenButton("Nejkratší"); context.waitForScreen(PlannerScreen.class); context.waitTicks(6);
+            context.takeScreenshot("11-road-map-preview");
+            context.setScreen(() -> null);
+            singleplayer.getServer().runCommand("gamemode spectator @a");
+            singleplayer.getServer().runCommand("tp @a "+(x0+8)+" 119 "+(z0+22)+" 180 55");
+            singleplayer.getConnection().waitForClientboundPackets(); context.waitTicks(10);
+            context.waitFor(client -> RoadPreview.lastRenderedSegments > 0);
+            context.takeScreenshot("12-road-world-preview");
+            context.runOnClient(client -> CityPlannerClient.INSTANCE.planning.worldPreview = false);
+            context.waitTicks(3); context.runOnClient(client -> require(RoadPreview.lastRenderedSegments == 0,"World preview toggle did not hide graphics"));
+            context.runOnClient(client -> {
+                var planner = CityPlannerClient.INSTANCE.planning; planner.calculate();
+                require(planner.busy(),"Replanning did not start"); planner.cancel(); require(!planner.busy(),"Cancellation did not clear pending task");
+            });
+            context.setScreen(PlannerScreen::new);
             singleplayer.getServer().runOnServer(server -> {
                 var level = server.overworld();
                 require(level.getBlockState(new BlockPos(x0 + 7, 104, z0 + 7)).is(Blocks.BRICKS), "Scanner changed building");
@@ -84,11 +130,25 @@ public final class PlannerClientTest implements FabricClientGameTest {
             });
             context.runOnClient(client -> CityPlannerClient.INSTANCE.start(new ScanBounds(x0 + 2048, z0, x0 + 2063, z0 + 15, 100, 100)));
             context.waitFor(client -> CityPlannerClient.INSTANCE.job.state() == ScanJob.State.COMPLETE);
-            context.runOnClient(client -> require(CityPlannerClient.INSTANCE.survey().missing.size() == 1, "Unloaded chunk was not reported"));
+            context.runOnClient(client -> {
+                require(CityPlannerClient.INSTANCE.survey().missing.size() == 1, "Unloaded chunk was not reported");
+                require(CityPlannerClient.INSTANCE.planning.plan == null, "Old road preview survived a replacement survey");
+            });
             context.clickScreenButton("Chunky"); context.waitForScreen(MissingChunksScreen.class);
             context.clickScreenButton("Export CSV"); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);
             context.takeScreenshot("06-missing-chunks");
             context.setScreen(() -> null);
         }
+    }
+    private void selectMapPoint(ClientGameTestContext context, int column, int row) {
+        context.runOnClient(client -> {
+            var screen = (PlannerScreen)client.gui.screen();
+            double cx = (screen.width-150)/2.0, cy = (screen.height+13)/2.0;
+            screen.mouseClicked(new MouseButtonEvent(cx,cy,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
+            double scale = Math.min((screen.width-174.0)/16,(screen.height-117.0)/16);
+            double x = cx+(column+0.5-8)*scale, y = cy+(row+0.5-8)*scale;
+            var click = new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
+            screen.mouseClicked(click,false); screen.mouseReleased(click);
+        });
     }
 }

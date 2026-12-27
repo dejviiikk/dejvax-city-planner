@@ -27,11 +27,13 @@ public final class CityPlannerClient implements ClientModInitializer {
     private String worldKey;
     private KeyMapping open;
     public int[] point1, point2;
+    public final PlanningController planning = new PlanningController();
     @Override public void onInitializeClient() {
         INSTANCE = this;
         register();
     }
     private void register() {
+        RoadPreview.register();
         open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dejvax_city_planner.open", InputConstants.KEY_M,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("dejvax_city_planner", "planner"))));
         var first = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dejvax_city_planner.first", InputConstants.KEY_LBRACKET, open.getCategory()));
@@ -44,6 +46,7 @@ public final class CityPlannerClient implements ClientModInitializer {
                 status = "Připrav nový průzkum města.";
             }
             if (client.level != null && job != null) job.tick(2_000_000, 8192);
+            planning.tick(job);
             while (open.consumeClick()) if (client.level != null && client.gui.screen() == null) client.gui.setScreen(new PlannerScreen());
             while (first.consumeClick()) select(client, true);
             while (second.consumeClick()) select(client, false);

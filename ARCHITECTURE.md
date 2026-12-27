@@ -1,4 +1,4 @@
-# Architektura 0.1.0 ALPHA
+# Architektura 0.2.0 ALPHA
 
 - `scan/ScanBounds`: normalizované, zahrnující hranice, validace rozměrů a výšek.
 - `scan/WorldReader`: pouze dostupnost chunku a čtení bloku. Rozhraní nemá operaci zápisu.
@@ -27,3 +27,27 @@ Odpojení nebo změna dimenze zruší a odstraní rozpracovaný průzkum z pamě
 Záměrně zde není síťový protokol, generování chunků, vlastní serverová komponenta,
 automatické stavění ani zápis do regionových souborů. Budoucí čtení existujících
 nenačtených chunků by vyžadovalo samostatně navrženou serverovou / offline vrstvu.
+
+## Plánování
+
+- `planning/RoadNetwork`: souvislé silniční komponenty, Zhang-Suen thinning pro
+  osy vozovek, konce os, analýza rozvojových ploch a izolované zástavby.
+  Vícezdrojová BFS propagace hledá kandidáty propojení mezi sítěmi.
+- `planning/RoadPlanner`: A* nad stavem `(buňka, směr příjezdu)`, aby penalizace
+  zatáček nezávisela na náhodně zvoleném předchůdci. Ověřuje celý koridor,
+  sklon lineárního profilu a maximální rozsah zemních úprav. Osm směrů,
+  úseky po jedné nebo čtyřech buňkách. Průchodnost se předpočítá pro šířku návrhu.
+- `planning/PlanningSettings`, `RoadPlan`: neměnné nastavení, výsledné polyline,
+  důvody neúspěchu, metriky a cílové funkce jednotlivých variant.
+- `client/PlanningController`: zrušitelná úloha na jednom pracovním vlákně.
+  Používá snapshot průzkumu, výsledky přebírá jen klientské vlákno. Změna identity
+  nebo revize průzkumu ruší pending Future a zahazuje zastaralé trasy.
+- `client/RoadPlanningScreen`, `PlanningSettingsScreen`, `NetworkDetailsScreen`:
+  ovládání plánování, volba míst, srovnání metrik a výškových profilů.
+- `client/RoadPreview`: Fabric `LevelRenderEvents.BEFORE_GIZMOS` a aktuální
+  `collectPerFrameRenderThreadGizmos()` z Minecraftu 26.3. Renderovací callback
+  čte jen publikovaný neměnný plán a stav kamery, nepřistupuje k živému světu.
+  Klientská grafika kreslí osu a okraje; má limit segmentů i vzdálenosti.
+- `Survey.protectedLand`: bitová maska chráněných buněk. `SurveyStore` zapisuje
+  v2 a načítá v1 i v2. Starší v1 nemá ochranu pozemků. Geometrie výsledných tras
+  se neserializuje a není součástí herního světa.

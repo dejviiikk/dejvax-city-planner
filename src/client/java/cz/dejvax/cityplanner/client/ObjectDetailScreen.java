@@ -21,6 +21,10 @@ final class ObjectDetailScreen extends PlannerBaseScreen {
             app.survey().correctRegion(index, correction); app.status = "Ruční oprava provedena. Ulož průzkum."; minecraft.gui.setScreen(parent);
         });
         button("Zpět", left, height - 28, 90, this::onClose);
+        button(app.survey().protectedLand.get(index) ? "Zrušit ochranu pozemku" : "Chránit pozemek", left, height - 103, 350, () -> {
+            var survey = app.survey(); survey.protectRegion(index, !survey.protectedLand.get(index));
+            app.status = "Ochrana pozemku změněna. Ulož průzkum."; minecraft.gui.setScreen(parent);
+        });
         button("Obnovit všechny odhady", left + 160, height - 28, 190, () -> {
             app.survey().clearCorrections(); app.status = "Ruční opravy odstraněny. Ulož průzkum."; minecraft.gui.setScreen(parent);
         });
@@ -31,7 +35,7 @@ final class ObjectDetailScreen extends PlannerBaseScreen {
                 "Typ: " + s.category(index).label + " · " + (s.overrides[index] >= 0 ? "ruční oprava" : "jistota " + s.confidence[index] + " %"),
                 "Bod: X " + s.bounds.x(index) + " / Z " + s.bounds.z(index) + " · Y " + s.heights[index],
                 "Povrch: " + s.surface[index],
-                "Objekty jsou souvislé plochy stejného rozpoznaného typu."
+                app.survey().protectedLand.get(index) ? "Pozemek je chráněný proti návrhům silnic." : "Objekty jsou souvislé plochy stejného rozpoznaného typu."
         };
         int y = 43;
         for (String line : lines) { text(g, line, x, y, 350, TEXT); y += 14; }
