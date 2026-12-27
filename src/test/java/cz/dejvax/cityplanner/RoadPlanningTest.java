@@ -109,7 +109,7 @@ class RoadPlanningTest {
         byte[] raw; try(var in=new GZIPInputStream(Files.newInputStream(path))) { raw=in.readAllBytes(); }
         // v1 is identical up to the end of the chunk list, with no trailing protection mask.
         raw[7]=1; int maskBytes=snapshot.protectedLand.toByteArray().length;
-        try(var out=new GZIPOutputStream(Files.newOutputStream(path))) { out.write(raw,0,raw.length-4-maskBytes); }
+        try(var out=new GZIPOutputStream(Files.newOutputStream(path))) { out.write(raw,0,raw.length-4-maskBytes-4-s.bounds.size()); }
         assertTrue(store.load(path,"test").protectedLand.isEmpty());
     }
     @Test void cancellationIsCooperativeAndInvalidSettingsAreRejected() {

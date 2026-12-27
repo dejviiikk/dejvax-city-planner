@@ -41,7 +41,7 @@ public final class PlanningController {
             catch (ExecutionException e) { status = "Chyba plánování: " + e.getCause().getMessage(); }
             task = null;
         }
-        RoadPreview.publish(plan, selectedVariant, worldPreview);
+        RoadPreview.publish(plan, selectedVariant, worldPreview&&!CityPlannerClient.INSTANCE.optimization.visible);
     }
     public boolean busy() { return task != null; }
     public String progressText() { return !busy() ? status : analyzing ? "Analyzuji silniční síť…" : "Hledám varianty · " + progress + "/3"; }

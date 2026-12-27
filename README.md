@@ -1,6 +1,7 @@
-# Dejvax City Planner — 0.2.0 ALPHA
+# Dejvax City Planner — 0.3.0 BETA
 
-**Advanced World Scanner + Intelligent Road Planning** pro **Minecraft 26.3, Fabric a Java 25**.
+**Advanced World Scanner + Intelligent Road Planning + Existing City Optimization**
+pro **Minecraft 26.3, Fabric a Java 25**.
 Klientský mod postupně čte dostupný svět, sestavuje barevnou 2D mapu a navrhuje
 základní rozložení města. Výsledky můžeš prohlížet, ručně opravit a uložit.
 Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serveru.
@@ -9,7 +10,7 @@ Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serv
 
 1. Nainstaluj Minecraft **26.3**, Java **25** a Fabric Loader **0.20.1 nebo novější**.
 2. Do `mods` vlož Fabric API **0.170.0+26.3 nebo novější pro 26.3**.
-3. Přidej `dejvax-city-planner-0.2.0-alpha.jar` z `build/libs` a odeber starší JAR City Planneru.
+3. Přidej `dejvax-city-planner-0.3.0-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
    Soubor s příponou `-sources.jar` slouží vývojářům.
 4. Vstup do světa a stiskni **M**. Mod se instaluje pouze na klienta.
 
@@ -154,8 +155,8 @@ Na mapě vyber objekt → **Detail / oprava** → **Chránit pozemek**.
 Chráněná plocha má červené šrafování a je vždy neprůchodná pro celou šířku návrhu,
 i při vypnuté ochraně budov a lesa. Ochrana se vztahuje na celý původní souvislý
 objekt, nikoli libovolný ručně kreslený polygon; rozsah ověř na mapě. Stejnou cestou
-ji lze zrušit. **Uložit** zachová ochranu v průzkumu. Verze 0.2.0 načte také staré
-průzkumy 0.1.0; nově uložený formát v2 se ve starém modu již neotevře.
+ji lze zrušit. **Uložit** zachová ochranu v průzkumu. Verze 0.3.0 načte staré
+průzkumy 0.1.0 i 0.2.0; nově uložený formát v3 se ve starších modech již neotevře.
 
 Změna klasifikace nebo ochrany zneplatní staré návrhy a znovu spočítá analýzu.
 Nový průzkum, načtení jiného průzkumu, změna dimenze a odpojení odstraní staré
@@ -194,5 +195,100 @@ Plánování má limit 400 000 rozvinutých stavů a 800 000 čekajících stav�
 Při dosažení limitu nabídne zkrácení trasy nebo menší oblast. Neúspěšné hledání
 není automatickým povolením porušit ochrany. Údaje z mapy jsou návrhová pomůcka,
 nikoli záruka stavební proveditelnosti.
+
+## Existing City Optimization — nové ve 0.3.0 BETA
+
+Po dokončení nebo načtení průzkumu otevři **Optimalizace města** v pravém panelu
+mapy. Analýza běží na vlastním vlákně a nabídne nálezy s místem, důvodem,
+navrhovaným řešením a potřebnými změnami. Seznam lze stránkovat a filtrovat podle
+typu problému. **Přepočítat** obnoví analýzu, **Zrušit výpočet** ji přeruší.
+
+| Nález | Jak vzniká a co nabídne |
+| --- | --- |
+| Špatně napojená silnice | Výškově přerušené sousední vozovky nebo slepý konec s dlouhou cestou k blízkému úseku; prostor přestavby napojení nebo nové propojení. |
+| Zbytečná objížďka | Existující vzdálenost po silničním grafu překročí nastavený násobek přímé vzdálenosti; kandidát spojovací ulice. |
+| Nevyužitý pozemek | Dostatečně velká nechráněná volná plocha bez rozpoznaného parkoviště do 24 bloků; koncepční parkovací plocha. Potřeba parkování není měřená. |
+| Příliš úzká komunikace | Odhad příčné šířky na ztenčené ose nesplní pravidlo; rozšíření koridoru kolem stávající osy. |
+| Nevhodná křižovatka | Příliš blízká větvení nebo úzké příjezdy; koncepční prostor přestavby. Rozhled, přednost a kapacita vyžadují ruční posouzení. |
+| Nenavazující chodníky | Blízké konce různých chodníkových komponent nejsou propojené; nová pěší trasa. |
+| Izolovaná budova | U půdorysu chybí rozpoznaná komunikace napojená na silnici v limitu pěších kroků; přístupová cesta k okraji budovy. |
+| Chybějící spojení | Blízké oddělené silniční komponenty; nová spojovací ulice. |
+| Jednosměrné omezení | Ručně označený směr znemožní nebo výrazně prodlouží zpětnou cestu; návrh prověřit obrácení směru s výslovným upozorněním na opačný směr. |
+
+### Detail a porovnání před / po
+
+Kliknutím na návrh se na pracovním vlákně prověří řešení. Spojovací ulice,
+napojení slepého konce a pěší přístupy hledají trasu se sklonem a ochranami
+z plánovače 0.2.0. Silnice používá minimální šířku z pravidel optimalizace;
+chodníky a přístupy mají v této verzi šířku jeden blok.
+Rozšíření, křižovatka a parkoviště mají koncepční plošný náhled.
+
+Detail obsahuje:
+
+- Důvod nálezu a seznam potřebných změn.
+- Počet dotčených buněk a změn povrchu / dopravní poznámky.
+- Dotčené buňky budov, lesa, vody, ochran, neznámých a chybějících dat.
+- Orientační plošný odhad zemních úprav a tam, kde to dává smysl, vzdálenost před a po.
+- Důvod neúspěšného hledání, kolize a omezení návrhu.
+
+Kolečkem posouvej dlouhý detail. **Před** obnoví nasnímaný povrch, **Po** zobrazí
+navržené povrchy nebo obrácené směrové šipky. **Mapa / náhled** přiblíží místo na
+mapě. Zavřením mapy lze porovnat obě varianty i ve světě: původní dotčený prostor
+má oranžové obrysy, navržený stav zelené, kolizní návrh červené. Světový náhled je
+vzorkovaný nejvýše na 3000 buněk do 256 bloků; není to změna terénu.
+Při aktivním náhledu optimalizace se skryje překrývající náhled nových silnic.
+
+**Export návrhu** zapíše Markdown do knihovny průzkumu: důvod, potřebné změny,
+dopad a tabulku před/po včetně směrových poznámek. Tabulka je omezena na prvních
+1000 buněk, celkové metriky zahrnují celý návrh. Exportované návrhy se automaticky
+nenačítají zpět. **Skrýt náhled** vypne zvýraznění na mapě i ve světě.
+
+### Pravidla optimalizace
+
+Tlačítko **Pravidla** umožňuje změnit:
+
+- Minimální šířku silnice: lichá 1–15 bloků, výchozí **5**.
+- Prahový poměr objížďky: 1.2–10, výchozí **1.8×**.
+- Maximální mezeru mezi kandidáty propojení: 3–64 bloků, výchozí **32**.
+- Limit rozpoznaného přístupu k budově: 2–64 kroků, výchozí **12**.
+- Minimální plochu koncepčního parkoviště: 16–4096 buněk, výchozí **24**.
+- Minimální rozestup křižovatek: 3–32 bloků, výchozí **8**.
+
+Změna pravidel přepočítá nálezy. Sklon, mosty a ochrana budov / lesa se přebírají
+z **Plánování silnic → Nastavení**. Chráněné pozemky jsou vždy označené za kolizi.
+Náhled kolizního plošného záměru lze prohlédnout, ale detail ho neoznačí jako
+průchodný podle nastavených ochran. Nenalezená trasa nemá uměle vytvořený koridor.
+
+### Jednosměrky a dopravní poznámky
+
+**Jednosměrky** otevřou ruční označení obdélníku dvěma rohy. Poznámka se použije
+jen na rozpoznané silnice a parkoviště uvnitř obdélníku. Vyber východ (+X), jih
+(+Z), západ (-X), sever (-Z) nebo neurčeno / obousměrně.
+Směr je nutné ověřit ručně; mod ho nevyvozuje ze vzhledu asfaltu ani z orientace
+značek. Poznámka nemění značky, bloky ani provoz skutečného světa.
+
+Analyzátor jednosměrek porovnává dosažitelnost v orientovaném buněčném grafu.
+Obrácení může zkrátit jednu cestu a zhoršit opačnou; není automatickým doporučením
+měnit dopravní režim. Šipky v mapě a náhledu slouží k posouzení této alternativy.
+U pravoúhlého označení více pruhů nejsou modelované změny pruhu ani odbočovací pruhy.
+
+**Uložit** v hlavní mapě zachová poznámky ve formátu v3. Starší v1 a v2 se načtou
+bez jednosměrných poznámek. Ruční překlasifikování silniční buňky na nesilniční
+typ její směrovou poznámku odstraní. Pravidla, nálezy a aktivní náhled jsou pouze
+v paměti relace; změna průzkumu, klasifikace, ochrany nebo dimenze zneplatní staré výsledky.
+
+### Rozsah BETA
+
+Výsledky jsou geometrické kandidáty podle kvality průzkumu, nikoli dopravní
+prognóza, kompletní stavební projekt nebo důkaz, že byly nalezeny všechny vady.
+Šířka je měřená v osách mapy a diagonální komunikace může být podhodnocená.
+Analýza objížděk vzorkuje nejvýše 64 míst, chodníkové mezery prvních 128 konců
+a přehled ukládá nejvýše osm prostorově odlišených návrhů na typ problému.
+Hranice mapy a chybějící chunky mohou skrývat skutečné spojení.
+Vchody, patra nad sebou, dopravní intenzity, rozhled a poptávka po parkování
+nejsou součástí tohoto modelu. Po změně města znovu skenuj.
+
+**Verze 0.3.0 nemá realizační režim. Žádné tlačítko nebourá ani nestaví bloky.**
+Náhled Po, export a uložení dopravní poznámky nejsou potvrzením demolice.
 
 Projekt není oficiálním produktem Mojang ani Microsoftu a není jimi schválen.

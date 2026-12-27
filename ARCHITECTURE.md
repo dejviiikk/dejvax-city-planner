@@ -1,4 +1,4 @@
-# Architektura 0.2.0 ALPHA
+# Architektura 0.3.0 BETA
 
 - `scan/ScanBounds`: normalizované, zahrnující hranice, validace rozměrů a výšek.
 - `scan/WorldReader`: pouze dostupnost chunku a čtení bloku. Rozhraní nemá operaci zápisu.
@@ -49,5 +49,27 @@ nenačtených chunků by vyžadovalo samostatně navrženou serverovou / offline
   čte jen publikovaný neměnný plán a stav kamery, nepřistupuje k živému světu.
   Klientská grafika kreslí osu a okraje; má limit segmentů i vzdálenosti.
 - `Survey.protectedLand`: bitová maska chráněných buněk. `SurveyStore` zapisuje
-  v2 a načítá v1 i v2. Starší v1 nemá ochranu pozemků. Geometrie výsledných tras
+  v3 a načítá v1, v2 i v3. Starší v1 nemá ochranu pozemků. Geometrie výsledných tras
   se neserializuje a není součástí herního světa.
+
+## Optimalizace existujícího města
+
+- `optimization/CityTopology`: silniční komponenty, skeleton, příčné šířky,
+  pěší přístup po rozpoznaných cestách a směrový graf ručních dopravních poznámek.
+- `optimization/CityOptimizer`: omezená sada deterministických geometrických nálezů,
+  kandidáti řešení a vyhodnocení konkrétního náhledu. Routované návrhy používají
+  jeden cíl stávajícího `RoadPlanner`; plošné návrhy kontrolují dopad a ochrany.
+- `optimization/CityProposal`: neměnný nález, řešení, původní vzdálenost, plocha,
+  seznam navržených buněk a odhad dopadu. Náhled původní `Survey` neupravuje.
+- `client/OptimizationController`: vlastní přerušitelný worker a snapshoty.
+  Změna identity/revize nebo plánovacích ochran ruší zastaralé úlohy i náhledy.
+  Otevření přehledu synchronizuje revizi ještě před nabídkou starých tlačítek.
+- `client/OptimizationScreen`, `ProposalDetailScreen`, `OptimizationRulesScreen`:
+  filtrovaný seznam, scrollovatelný detail, pravidla, před/po a export.
+- `client/TrafficAnnotationScreen`: explicitní obdélník silničních buněk a směr.
+  `Survey.roadDirections` se ukládá ve v3, starší soubory mají výchozí nulovou masku.
+- `client/OptimizationPreview`: immutable vzorkovaný renderovací snímek, pouze
+  gizmo obrysy a šipky. Renderovací callback nečte živý svět. Mapové šipky se
+  předpočítávají při obnově textury, nikoli pro celou plochu při každém snímku.
+- `SurveyStore.exportProposal`: čitelný Markdown s důvody a souhrnným dopadem,
+  nejvýše 1000 řádky buněk před/po. Export ani náhled nemají realizační operaci.

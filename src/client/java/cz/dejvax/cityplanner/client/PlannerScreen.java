@@ -2,6 +2,7 @@ package cz.dejvax.cityplanner.client;
 
 import cz.dejvax.cityplanner.scan.*;
 import cz.dejvax.cityplanner.planning.*;
+import cz.dejvax.cityplanner.optimization.CityProposal;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -21,11 +22,16 @@ public final class PlannerScreen extends PlannerBaseScreen {
     private boolean fitted, dragging, moved, heightView;
     private Button start, pause, stop, save, library, missing, apply;
     private Button planning;
+    private Button optimization;
     private int pickEndpoint;
     private RoadPlan texturePlan;
     private int textureVariant = -2;
     private boolean texturePreview;
     private int focusPlace = -1;
+    private CityProposal.Preview textureOptimization;
+    private boolean textureAfter,textureOptimizationVisible;
+    private record DirectionMarker(int index,byte direction) {}
+    private final java.util.List<DirectionMarker> directionMarkers=new java.util.ArrayList<>();
     public PlannerScreen() { super("Dejvax City Planner · World Scanner"); }
     private int mapRight() { return width - 162; }
     private int mapBottom() { return height - 52; }
@@ -41,12 +47,14 @@ public final class PlannerScreen extends PlannerBaseScreen {
         int side = width - 150;
         button(heightView ? "Mapa: výšky" : "Mapa: objekty", side, 65, 138, () -> { heightView = !heightView; invalidateTexture(); rebuildWidgets(); });
         planning = button("Plánování silnic", side, 88, 138, () -> minecraft.gui.setScreen(new RoadPlanningScreen(this)));
+        optimization=button("Optimalizace města",side,111,138,()->minecraft.gui.setScreen(new OptimizationScreen(this)));
         apply = button("Detail / oprava", side, height - 76, 138, () -> minecraft.gui.setScreen(new ObjectDetailScreen(this, selected)));
         updateButtons(); updateTexture();
     }
     public void resetView() { displayed = null; selected = -1; fitted = false; }
     void pickEndpoint(int point) { pickEndpoint = point; }
     void focusPlace(int index) { focusPlace = index; }
+    int selectedIndex(){return selected;}
     void invalidateTexture() { revision = -1; }
     private void updateButtons() {
         var job = app.job; boolean active = job != null && job.active();
@@ -58,6 +66,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
         boolean editable = job != null && job.state() == ScanJob.State.COMPLETE && selected >= 0 && app.survey().categories[selected] != Category.UNKNOWN.ordinal();
         apply.active = editable;
         planning.active = job != null && job.state() == ScanJob.State.COMPLETE;
+        optimization.active=planning.active;
     }
     @Override public void tick() { updateButtons(); if (++ticks % 5 == 0) updateTexture(); }
     private void updateTexture() {
@@ -72,13 +81,15 @@ public final class PlannerScreen extends PlannerBaseScreen {
             minecraft.getTextureManager().register(MAP, texture); revision = -1;
         }
         var planner = app.planning;
+        var opt=app.optimization;
+        if(textureOptimization!=opt.preview||textureAfter!=opt.after||textureOptimizationVisible!=opt.visible){textureOptimization=opt.preview;textureAfter=opt.after;textureOptimizationVisible=opt.visible;revision=-1;}
         if (texturePlan != planner.plan || textureVariant != planner.selectedVariant || texturePreview != planner.mapPreview) {
             texturePlan = planner.plan; textureVariant = planner.selectedVariant; texturePreview = planner.mapPreview; revision = -1;
         }
         if (revision == s.revision) return;
         var pixels = texture.getPixels();
         int[] routeColors = new int[s.bounds.size()];
-        if (planner.mapPreview && planner.plan != null) {
+        if (planner.mapPreview && planner.plan != null && !opt.visible) {
             int radius = planner.plan.settings().width()/2;
             for (int v = 0; v < planner.plan.variants().size(); v++) {
                 if (planner.selectedVariant >= 0 && planner.selectedVariant != v) continue;
@@ -89,6 +100,10 @@ public final class PlannerScreen extends PlannerBaseScreen {
                 }
             }
         }
+        if(opt.visible&&opt.after&&opt.preview!=null)for(var change:opt.preview.changes())routeColors[change.index()]=opt.preview.feasible()?change.category().color:0xFFFF7171;
+        byte[] arrows=s.roadDirections;
+        if(opt.visible&&opt.after&&opt.preview!=null){arrows=arrows.clone();for(var change:opt.preview.changes())arrows[change.index()]=change.direction();}
+        directionMarkers.clear();int foundDirections=0;
         for (int i = 0; i < s.bounds.size(); i++) {
             Category type = s.category(i); int x = i % s.bounds.width(), z = i / s.bounds.width();
             int color = visible.contains(type) ? type.color : 0xFF182331;
@@ -101,6 +116,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
             if (s.protectedLand.get(i) && (x+z)%4 == 0) color = 0xFFFF6978;
             if (routeColors[i] != 0) color = routeColors[i];
             pixels.setPixel(x, z, color);
+            if(arrows[i]!=0&&directionMarkers.size()<100&&foundDirections++%3==0)directionMarkers.add(new DirectionMarker(i,arrows[i]));
         }
         texture.upload(); revision = s.revision;
     }
@@ -141,6 +157,10 @@ public final class PlannerScreen extends PlannerBaseScreen {
             }
             if (app.planning.from >= 0) marker(g, app.planning.from, "A", 0xFFFFE08A);
             if (app.planning.to >= 0) marker(g, app.planning.to, "B", 0xFF85D8FF);
+            if(app.optimization.visible&&app.optimization.preview!=null) {
+                var opt=app.optimization;marker(g,opt.preview.proposal().location(),opt.after?"PO":"PŘED",opt.after?0xFF69E9AD:0xFFFFC46B);
+            }
+            for(var arrow:directionMarkers)marker(g,arrow.index(),switch(arrow.direction()){case 1->"→";case 2->"↓";case 3->"←";default->"↑";},app.optimization.visible&&app.optimization.after?0xFF69E9AD:0xFF85D8FF);
             g.disableScissor();
             text(g, "N ↑   ·   " + s.bounds.width() + " × " + s.bounds.depth() + " bloků", 18, 70, mapRight() - 24, TEXT);
             inspect(g, s);
@@ -167,7 +187,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
         };
     }
     private void inspect(GuiGraphicsExtractor g, Survey s) {
-        int x = width - 150, y = 115, maxY = height - 84;
+        int x = width - 150, y = 138, maxY = height - 84;
         if (selected < 0) { text(g, "Vyber bod na mapě.", x, y, 138, MUTED); return; }
         String[] lines = {
                 s.category(selected).label,
@@ -177,7 +197,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
                 s.surface[selected].replace("minecraft:", ""),
                 s.regions[selected] < 0 || s.regions[selected] >= s.objects.size() ? "Bez objektu" : "Plocha: " + s.objects.get(s.regions[selected]).area() + " bloků²"
         };
-        for (String line : lines) { if (y + 9 > maxY) break; text(g, line, x, y, 138, y == 115 ? ACCENT : TEXT); y += 12; }
+        for (String line : lines) { if (y + 9 > maxY) break; text(g, line, x, y, 138, y == 138 ? ACCENT : TEXT); y += 12; }
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (displayed != null && onMap(event.x(), event.y())) {

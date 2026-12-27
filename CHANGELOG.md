@@ -1,5 +1,23 @@
 # Změny
 
+## 0.3.0-beta — Existing City Optimization
+
+- Automatická analýza existujícího města: špatná napojení, objížďky, volné plochy,
+  úzké silnice, stísněné křižovatky, přerušené chodníky, izolované budovy a oddělené sítě.
+- Nastavitelná pravidla šířky, objížděk, vzdáleností, velikosti parkovací plochy a křižovatek.
+- Návrhy spojovacích ulic, napojení slepých konců, přístupů, chodníků, rozšíření,
+  přestaveb křižovatek a koncepčních parkovišť.
+- Důvody nálezů, potřebné změny, odhad zásahu do okolí a přepínání před/po
+  na mapě i ve světě; zobrazení kolizí a neúspěšných tras.
+- Ruční směrové poznámky pro jednosměrky a koncepční porovnání obráceného směru.
+- Export návrhu do Markdownu s tabulkou před/po. Všechny akce zůstávají bez změn světa.
+- Průzkum v3 ukládá dopravní poznámky; zachované čtení v1 a v2.
+- Zrušitelné pracovní úlohy a zneplatnění nálezů při změně průzkumu nebo pravidel.
+- Rozšířené unit a klientské testy včetně dopadů, formátů a světového náhledu.
+
+Tato BETA neobsahuje stavební ani demoliční režim. Omezení heuristik a dopravního
+modelu jsou popsána v README.
+
 ## 0.2.0-alpha — Intelligent Road Planning
 
 - Automatická analýza rozpoznaných silničních sítí a jejich oddělených částí.

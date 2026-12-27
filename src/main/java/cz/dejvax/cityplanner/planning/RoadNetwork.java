@@ -11,6 +11,11 @@ public record RoadNetwork(List<Component> components, List<Integer> deadEnds, Li
     public record Plot(int representative, int area, int minY, int maxY) {}
     public record Connection(int from, int to, String reason, double distance) {}
     public static boolean road(Category type) { return type == Category.ROAD || type == Category.PARKING; }
+    public static boolean[] skeleton(Survey survey) {
+        boolean[] roads=new boolean[survey.bounds.size()];
+        for(int i=0;i<roads.length;i++)roads[i]=road(survey.category(i))&&survey.heights[i]!=Short.MIN_VALUE;
+        return thin(roads,survey.bounds.width(),survey.bounds.depth());
+    }
     static void cancelled() { if (Thread.currentThread().isInterrupted()) throw new CancellationException(); }
     public static RoadNetwork analyze(Survey s) {
         int n = s.bounds.size(), w = s.bounds.width(), d = s.bounds.depth();

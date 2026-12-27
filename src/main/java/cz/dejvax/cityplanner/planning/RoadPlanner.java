@@ -45,6 +45,9 @@ public final class RoadPlanner {
         }
         return new RoadPlan(from, to, settings, variants);
     }
+    public RoadPlan.Variant planVariant(int from,int to,RoadPlan.Objective objective) {
+        RoadNetwork.cancelled(); return search(from,to,objective);
+    }
     private RoadPlan.Variant failure(RoadPlan.Objective objective, String text) { return new RoadPlan.Variant(objective, List.of(), null, text); }
     private RoadPlan.Variant search(int from, int to, RoadPlan.Objective objective) {
         if (from < 0 || to < 0 || from >= blocked.length || to >= blocked.length || from == to)
