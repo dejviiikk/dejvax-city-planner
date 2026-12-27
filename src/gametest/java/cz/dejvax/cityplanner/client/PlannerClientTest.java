@@ -17,6 +17,7 @@ public final class PlannerClientTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext context) {
         try (var singleplayer = context.worldBuilder().create()) {
             singleplayer.getConnection().waitForChunksDownload();
+            verifyTabletMode(context,singleplayer);
             context.getInput().resizeWindow(1280, 720);
             context.runOnClient(client -> { client.options.guiScale().set(2); client.resizeGui(); });
             int[] corner = context.computeOnClient(client -> new int[]{client.player.blockPosition().getX() >> 4 << 4, client.player.blockPosition().getZ() >> 4 << 4});
@@ -34,6 +35,10 @@ public final class PlannerClientTest implements FabricClientGameTest {
             singleplayer.getConnection().waitForClientboundPackets();
             context.waitFor(client -> client.level.getBlockState(new BlockPos(x0 + 7, 104, z0 + 7)).is(Blocks.BRICKS));
             context.getInput().pressKey(InputConstants.KEY_M);
+            context.waitForScreen(TabletScreen.class);context.takeScreenshot("20-tablet-home");
+            context.clickScreenButton("cityplanner.tablet.palette");context.waitForScreen(PaletteScreen.class);
+            context.takeScreenshot("21-block-palettes");context.clickScreenButton("gui.back");
+            context.clickScreenButton("cityplanner.tablet.map");
             context.waitForScreen(PlannerScreen.class);
             context.clickScreenButton("Nový sken"); context.waitForScreen(ScanSetupScreen.class);
             context.takeScreenshot("01-scan-setup"); context.clickScreenButton("Zpět");
@@ -108,6 +113,25 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 }
             });
             context.waitTicks(2); context.takeScreenshot("10-road-variants");
+            context.clickScreenButton("+ Via (0)");context.waitForScreen(PlannerScreen.class);context.waitTicks(2);selectMapPoint(context,5,10);
+            context.waitForScreen(RoadPlanningScreen.class);context.clickScreenButton("3 varianty");
+            context.waitFor(client->!CityPlannerClient.INSTANCE.planning.busy()&&CityPlannerClient.INSTANCE.planning.plan!=null);
+            context.runOnClient(client->{
+                var app=CityPlannerClient.INSTANCE;require(app.planning.waypoints.size()==1,"Waypoint UI did not retain point");
+                for(var variant:app.planning.plan.variants()){require(variant.found(),variant.failure());require(variant.points().stream().anyMatch(p->p.x()==x0+5&&p.z()==z0+10),"Variant missed waypoint");}
+            });
+            context.waitTicks(2);
+            context.runOnClient(client->{var approve=client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("cityplanner.approve").getString())).map(c->(net.minecraft.client.gui.components.Button)c).findFirst().orElseThrow();approve.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));});
+            context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.runOnClient(client->{
+                var root=net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("dejvax-city-planner/exports");
+                try(var files=java.nio.file.Files.list(root)){
+                    var file=files.filter(p->p.toString().endsWith(".json")).findFirst().orElseThrow();
+                    var json=com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+                    require(json.get("schemaVersion").getAsInt()==1,"Wrong JSON schema");require(!json.getAsJsonArray("route").isEmpty(),"JSON has no route");
+                    require(json.getAsJsonArray("waypoints").size()==1,"JSON lost waypoint");require(!json.get("demolitionAuthorized").getAsBoolean(),"Approval authorized demolition");
+                }catch(java.io.IOException e){throw new AssertionError(e);}
+            });
             context.clickScreenButton("Nejkratší"); context.waitForScreen(PlannerScreen.class); context.waitTicks(6);
             context.takeScreenshot("11-road-map-preview");
             context.setScreen(() -> null);
@@ -123,6 +147,9 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 require(planner.busy(),"Replanning did not start"); planner.cancel(); require(!planner.busy(),"Cancellation did not clear pending task");
             });
             context.setScreen(PlannerScreen::new);
+            context.clickScreenButton("cityplanner.tablet.menu");context.waitForScreen(TabletScreen.class);context.clickScreenButton("cityplanner.tablet.approved");
+            context.waitForScreen(ApprovedPlansScreen.class);context.waitFor(client->!CityPlannerClient.INSTANCE.busy);context.waitTicks(2);context.takeScreenshot("22-approved-history");
+            context.clickScreenButton("gui.back");context.clickScreenButton("cityplanner.tablet.map");
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
             context.clickScreenButton("Optimalizace města");context.waitForScreen(OptimizationScreen.class);
             context.takeScreenshot("13-city-optimization");
@@ -175,6 +202,44 @@ public final class PlannerClientTest implements FabricClientGameTest {
             context.takeScreenshot("06-missing-chunks");
             context.setScreen(() -> null);
         }
+        verifyUpdates(context);
+    }
+    private void verifyTabletMode(ClientGameTestContext context,net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world){
+        boolean addon=net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dejvax_city_planner_tablet");
+        var id=net.minecraft.resources.Identifier.fromNamespaceAndPath("dejvax_city_planner_tablet","planning_tablet");
+        context.runOnClient(client->{boolean registered=net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id);require(registered==addon,"Client-only mode registered an item or add-on is missing");});
+        if(!addon)return;
+        world.getServer().runOnServer(server->{var player=world.getConnection().getServerPlayer();player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id).getDefaultInstance());});
+        world.getConnection().waitForClientboundPackets();
+        context.waitFor(client->client.player.getMainHandItem().getItem()==net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id)
+                &&net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.minecraft.resources.Identifier.fromNamespaceAndPath("dejvax_city_planner_tablet","availability")));
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);context.waitForScreen(TabletScreen.class);context.takeScreenshot("23-real-tablet-use");context.setScreen(()->null);
+        context.runOnClient(client->{
+            var screen=new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(client.player,client.level.enabledFeatures(),false);client.gui.setScreen(screen);
+            var tab=net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("dejvax_city_planner_tablet","planner"));
+            require(screen.setSelectedTab(tab),"Tablet category missing");require(tab.getDisplayItems().size()==1,"Tablet category should contain exactly one tool");
+            for(var vanilla:net.minecraft.world.item.CreativeModeTabs.allTabs())if(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(vanilla).getNamespace().equals("minecraft")&&vanilla.getType()==net.minecraft.world.item.CreativeModeTab.Type.CATEGORY)
+                require(vanilla.getDisplayItems().stream().noneMatch(stack->stack.getItem()==net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id)),"Tablet leaked to a vanilla category");
+        });context.waitTicks(3);context.takeScreenshot("24-tablet-creative-category");context.setScreen(()->null);
+    }
+    private void verifyUpdates(ClientGameTestContext context){
+        try{
+            var config=java.nio.file.Files.createTempDirectory("city-planner-updates-").resolve("preferences.json");var ref=new java.util.concurrent.atomic.AtomicReference<ClientUpdateChecker>();var count=new java.util.concurrent.atomic.AtomicInteger();
+            String fixture="{\"schemaVersion\":1,\"mods\":[{\"modId\":\"dejvax_city_planner\",\"repository\":\"dejviiikk/dejvax-city-planner\",\"releases\":[{\"version\":\"0.4.1-beta\",\"loader\":\"fabric\",\"environment\":\"client\",\"channel\":\"BETA\",\"minecraftVersions\":[\"26.3\"],\"loaderVersions\":[\">=0.20.1\"],\"downloadUrl\":\"https://example.com/update.jar\",\"changelogUrl\":\"https://example.com/changes\"}]}]}";
+            context.runOnClient(client->{var checker=new ClientUpdateChecker(config,"0.4.0-beta","26.3","0.20.1",()->{require(!net.minecraft.client.Minecraft.getInstance().isSameThread(),"Update fetch ran on the game thread");count.incrementAndGet();return fixture;});ref.set(checker);checker.joinedWorld();});
+            context.waitFor(client->ref.get().session().status()==cz.dejvax.cityplanner.update.UpdateCheckSession.Status.AVAILABLE);
+            context.runOnClient(client->{var checker=ref.get();checker.joinedWorld();checker.manualCheck();require(count.get()==1,"Update requests are not throttled");
+                require(checker.session().claimNotification(true,true),"First notification missing");require(!checker.session().claimNotification(true,true),"Repeated notification");
+                var notice=ClientUpdateChecker.notification(checker.installed(),checker.session().release());var links=new java.util.ArrayList<net.minecraft.network.chat.ClickEvent>();
+                notice.visit((style,text)->{if(style.getClickEvent()!=null)links.add(style.getClickEvent());return java.util.Optional.empty();},net.minecraft.network.chat.Style.EMPTY);
+                require(links.size()==2&&links.stream().allMatch(link->link instanceof net.minecraft.network.chat.ClickEvent.OpenUrl),"Update links are not clickable HTTPS links");
+                client.options.chatLinks().set(true);client.options.chatLinksPrompt().set(true);client.gui.setScreen(new UpdateScreen(null,checker));
+            });context.waitTicks(3);context.takeScreenshot("25-update-settings");context.clickScreenButton("cityplanner.update.download");
+            context.waitFor(client->client.gui.screen().getClass().getSimpleName().equals("ConfirmLinkScreen"));context.takeScreenshot("26-update-download-confirmation");context.clickScreenButton("gui.no");
+            context.waitForScreen(UpdateScreen.class);context.clickScreenButton("cityplanner.update.notifications.on");
+            context.runOnClient(client->require(!new cz.dejvax.cityplanner.update.UpdatePreferences(config).enabled(),"Disable update preference did not persist"));
+            context.setScreen(()->null);
+        }catch(java.io.IOException e){throw new AssertionError(e);}
     }
     private void selectMapPoint(ClientGameTestContext context, int column, int row) {
         context.runOnClient(client -> {

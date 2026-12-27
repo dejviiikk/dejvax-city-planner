@@ -1,13 +1,14 @@
-# Ověření 0.3.0-beta
+# Ověření 0.4.0-beta
 
-Datum: 27. prosince 2026. Prostředí: Windows, Temurin JDK 25.0.5,
+Datum: 28. prosince 2026. Prostředí: Windows, Temurin JDK 25.0.5,
 Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
 
 ## Automatické kontroly
 
 `gradlew.bat build`:
 
-- 41 JUnit testů: 10 pro skener a úložiště, 15 pro plánování a 16 pro optimalizaci.
+- 63 JUnit testů: 10 pro skener a úložiště, 15 pro plánování, 16 pro optimalizaci,
+  6 pro palety / průjezdní body / JSON historii a 16 pro update checker.
   Žádné selhání, chyba ani přeskočený test.
 - Obrácené rohy, záporné souřadnice, validace rozměrů a výškového intervalu.
 - Počet čtení omezený na krok, pauza, pokračování, ukončení.
@@ -38,6 +39,17 @@ Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
   nezávislá kopie a odstranění poznámky po překlasifikování silniční buňky.
 - Markdown export s důvodem, dopadem a tabulkou před/po.
 - Ohraničený počet nálezů i při syntetické optimalizaci plochy 512 × 512.
+- Přesné registry ID Road Builderu 0.4.1 a Dejvax Road Signs, oddělení značek od sloupků,
+  validace / reload palet a sken nad vlastní paletou se zachováním UNKNOWN chunků.
+- Návštěva průjezdních bodů v pořadí ve všech variantách a zákaz chráněného bodu.
+- JSON v1: identita světa a dimenze, výšková reference, šířka, materiálový profil,
+  zachování trasy a průjezdních bodů, atomický záznam, historie a přesný opakovaný export.
+- Rekonstrukční JSON s buňkami před/po, zákaz schválení kolizního návrhu, nulové oprávnění k demolici.
+- Update checker: numerické Fabric verze, prerelease pořadí, žádné downgrady,
+  kompatibilita predikátů MC/loaderu, prostředí a kanály, přesný ID/repozitář, HTTPS odkazy,
+  chyby schématu a poškozených záznamů, jednorázová notifikace a throttling.
+- Skutečný lokální HTTP transport: odpověď, 503, nepovolený redirect, příliš velká data
+  a nedostupný server. Konfigurace oznámení přežije opětovné načtení.
 
 `gradlew.bat runClientGameTest`:
 
@@ -63,8 +75,21 @@ Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
 - Odstranění náhledu optimalizace při nahrazení průzkumu.
 - Sken vzdáleného nenačteného chunku, jeho výpis a export CSV.
 - Kontrola zachování testovací budovy a silnice na serveru po skenování.
-- Devatenáct screenshotů včetně nastavení, přehledů, detailu návrhu, mapového
-  a světového porovnání před/po.
+- Tablet přes M, palety, navigace do mapy, průjezdní bod přes mapové kliknutí,
+  schválení varianty a strojové načtení vytvořeného JSON, seznam schválených návrhů.
+- Klientský režim: absence registrace skutečného tabletového itemu.
+- Update UI nad deterministickým fixture fetcherem: pracovní vlákno mimo game thread,
+  jeden požadavek při opakovaném vstupu, jednorázové oznámení, dva OPEN_URL odkazy,
+  Minecraft potvrzení odkazu a uložené vypnutí.
+
+`gradlew.bat runClientGameTest -PwithTablet`:
+
+- Skutečný registrovaný tablet v integrovaném serveru otevře menu pravým tlačítkem.
+- Vlastní kreativní kategorie obsahuje jediný tablet, žádná vanilla kategorie jej nepřidává.
+- Testovací dedikovaný server, síťové připojení, synchronizovaný item a potvrzená podpora
+  serverového kanálu; použití tabletu opět otevře menu.
+- Hlavní klientský integrační scénář se skenováním a ukládáním proběhne i s doplňkem.
+- Screenshoty zahrnují tabletové menu, vlastní kreativní kategorii, historii a update UI.
 
 Klient používal OpenGL na Intel HD Graphics P630. Log vývojového klienta může
 obsahovat upozornění na neexistující prázdnou cestu klientských resources,
@@ -75,6 +100,8 @@ Výsledky kontrol určuje dokončený test a návratový kód Gradlu.
 
 Distribuční JAR obsahuje klientskou inicializaci, produkční třídy a resources;
 neobsahuje testovací mod ani přípravu testovacích bloků.
+Samostatný tabletový JAR má odlišné mod ID, univerzální prostředí a vlastní
+registraci itemu; neobsahuje analytické klientské třídy hlavního modu.
 Produkční adaptér světa nabízí pouze načtení existujícího klientského chunku
 s `create=false` a čtení blokových stavů.
 
@@ -89,3 +116,8 @@ stavební konstrukce. Návrhy nepředstavují simulaci provozu a víceúrovňov�
 Geometrické heuristiky optimalizace nejsou ověřené na referenční sadě reálných měst;
 návrhy křižovatek a parkovišť jsou koncepční. Směrový model vychází pouze z ručních
 poznámek, nikoli z automatického čtení orientace dopravních značek.
+Výchozí registry palet byly ověřeny proti lokálním zdrojům Road Builderu 0.4.1
+a Dejvax Road Signs; společný herní test obou cizích modů není součástí tohoto běhu.
+Export je zdokumentovaný kontrakt. Import v Road Builderu 0.4.1 zde nebyl přidán
+ani tvrzen jako funkční. Připojení k veřejnému vanilla serveru nebylo testováno;
+čistě klientský režim ověřuje, že vůbec neregistruje item ani vanilla náhražku.

@@ -20,6 +20,7 @@ final class ProposalDetailScreen extends PlannerBaseScreen {
         button("Zpět",30+3*bw,height-28,bw,this::onClose);
         button(app.optimization.visible?"Skrýt náhled":"Zapnout náhled",12,35,140,()->{app.optimization.visible=!app.optimization.visible;rebuildWidgets();}).active=lastPreview!=null;
         button("Export návrhu",width-150,35,138,()->app.exportProposal()).active=lastPreview!=null&&!app.busy;
+        button(Component.translatable("cityplanner.approve").getString(),width/2-65,35,130,app::approveProposal).active=app.optimization.preview!=null&&app.optimization.preview.feasible()&&!app.busy;
     }
     @Override public void tick(){if(lastPreview!=app.optimization.preview)rebuildWidgets();}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){

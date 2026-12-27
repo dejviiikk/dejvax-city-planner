@@ -15,6 +15,8 @@ public final class PlanningController {
     public RoadPlan plan;
     public PlanningSettings settings = PlanningSettings.defaults();
     public int from = -1, to = -1, selectedVariant = -1;
+    public final java.util.List<Integer> waypoints=new java.util.ArrayList<>();
+    public String materialProfile="";
     public boolean worldPreview = true, mapPreview = true;
     public String status = "Dokonči průzkum pro analýzu silnic.";
     private volatile int progress;
@@ -24,6 +26,7 @@ public final class PlanningController {
         if (survey != source || (survey != null && survey.revision != revision)) {
             cancel(); source = survey; revision = survey == null ? -1 : survey.revision;
             network = null; plan = null; from = to = -1; selectedVariant = -1;
+            waypoints.clear();
             RoadPreview.publish(null, -1, false);
             if (scan != null && scan.state() == ScanJob.State.COMPLETE) analyze();
         }
@@ -44,6 +47,7 @@ public final class PlanningController {
         RoadPreview.publish(plan, selectedVariant, worldPreview&&!CityPlannerClient.INSTANCE.optimization.visible);
     }
     public boolean busy() { return task != null; }
+    public boolean current(Survey survey){return source==survey&&survey!=null&&survey.revision==revision;}
     public String progressText() { return !busy() ? status : analyzing ? "Analyzuji silniční síť…" : "Hledám varianty · " + progress + "/3"; }
     public void cancel() { if (task != null) { task.cancel(true); task = null; status = "Plánování zrušeno."; } }
     public void analyze() {
@@ -58,11 +62,13 @@ public final class PlanningController {
     public void configure(PlanningSettings value) {
         cancel(); settings = value; plan = null; status = "Nastavení změněno. Spočítej nové varianty.";
     }
+    public void addWaypoint(int index){cancel();if(waypoints.size()>=16){status="Maximum 16 průjezdních bodů.";return;}if(index<0||source==null||index>=source.bounds.size())return;waypoints.add(index);plan=null;status="Průjezdní bod přidán.";}
+    public void clearWaypoints(){cancel();waypoints.clear();plan=null;}
     public void calculate() {
         if (source == null || busy()) return;
         if (from < 0 || to < 0 || from == to) { status = "Na mapě vyber dva různé body A a B."; return; }
-        Survey snapshot = source.snapshot(); PlanningSettings config = settings; int a = from, b = to;
+        Survey snapshot = source.snapshot(); PlanningSettings config = settings; int a = from, b = to;var via=java.util.List.copyOf(waypoints);
         analyzing = false; progress = 0; plan = null;
-        task = WORKER.submit(() -> new Result(null, new RoadPlanner(snapshot, config).plan(a, b, p -> progress = p)));
+        task = WORKER.submit(() -> new Result(null, new RoadPlanner(snapshot, config).planVia(a, b,via, p -> progress = p)));
     }
 }

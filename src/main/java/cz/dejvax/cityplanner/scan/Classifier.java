@@ -4,6 +4,7 @@ import java.util.Set;
 
 public final class Classifier {
     private Classifier() {}
+    private static final class DefaultPalette { static final BlockPalette VALUE=BlockPalette.defaults(); }
     public record Guess(Category category, int confidence) {}
     private static final Set<String> ROAD = Set.of("minecraft:black_concrete", "minecraft:gray_concrete", "minecraft:gray_concrete_powder", "minecraft:black_terracotta");
     private static final Set<String> SIGN_NAMESPACES = Set.of("roadsigns", "road_signs", "roadstuff");
@@ -13,9 +14,13 @@ public final class Classifier {
             "rechtskurv", "rechtskurveschwer", "rechtslinks", "resturant", "see", "spiel", "spiele", "stadtausgang",
             "stadteingang", "taxi", "vor_fahrt", "warn_barke_ohne_licht", "warn_schild", "wendenv", "wind", "zebra");
     public static Guess classify(BlockSample top, boolean sign, boolean built, boolean farm) {
+        return classify(top,sign,built,farm,DefaultPalette.VALUE);
+    }
+    public static Guess classify(BlockSample top,boolean sign,boolean built,boolean farm,BlockPalette palette){
         String id = top.id();
         if (sign) return new Guess(Category.SIGN, 90);
         if (top.air()) return new Guess(Category.EMPTY, 100);
+        Category explicit=palette.explicit(id);if(explicit!=null)return new Guess(explicit,95);
         if (top.water()) return new Guess(Category.WATER, 98);
         if (top.leaves() || top.log()) return new Guess(Category.FOREST, 95);
         if (farm || top.crop() || id.equals("minecraft:farmland")) return new Guess(Category.FARMLAND, 95);

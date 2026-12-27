@@ -1,6 +1,6 @@
-# Dejvax City Planner — 0.3.0 BETA
+# Dejvax City Planner — 0.4.0 BETA
 
-**Advanced World Scanner + Intelligent Road Planning + Existing City Optimization**
+**Interactive City Planning Tablet + World Scanner + Road Planning + City Optimization**
 pro **Minecraft 26.3, Fabric a Java 25**.
 Klientský mod postupně čte dostupný svět, sestavuje barevnou 2D mapu a navrhuje
 základní rozložení města. Výsledky můžeš prohlížet, ručně opravit a uložit.
@@ -10,13 +10,83 @@ Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serv
 
 1. Nainstaluj Minecraft **26.3**, Java **25** a Fabric Loader **0.20.1 nebo novější**.
 2. Do `mods` vlož Fabric API **0.170.0+26.3 nebo novější pro 26.3**.
-3. Přidej `dejvax-city-planner-0.3.0-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
+3. Přidej `dejvax-city-planner-0.4.0-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
    Soubor s příponou `-sources.jar` slouží vývojářům.
-4. Vstup do světa a stiskni **M**. Mod se instaluje pouze na klienta.
+4. Vstup do světa a stiskni **M**. Hlavní mod se instaluje pouze na klienta a otevře tabletové menu.
+
+## Interactive City Planning Tablet — nové ve 0.4.0
+
+**M** otevře jedno hlavní menu s novým průzkumem, uloženými průzkumy, mapou,
+návrhy silnic, rekonstrukcemi, historií schválených návrhů, paletami a aktualizacemi.
+Tlačítko **Tablet / hlavní menu** je také v mapě. Žádné commandy nejsou potřeba.
+Tabletové menu a update checker mají CZ/EN lokalizaci; starší analytické obrazovky
+si ponechávají dosavadní české popisky.
+
+### Dva režimy instalace
+
+| Režim | Klient | Server | Otevření |
+| --- | --- | --- | --- |
+| Čistě klientské plánování | `dejvax-city-planner-0.4.0-beta.jar` + Fabric API | Bez City Planneru; může být vanilla | Klávesa M. Žádný nový item se neregistruje. |
+| Skutečný tabletový item | Hlavní mod + `dejvax-city-planner-tablet-0.4.0-beta.jar` + Fabric API | Tabletový doplněk + Fabric API | Pravým tlačítkem tabletu nebo M. |
+
+Volitelný doplněk má přesné ID `dejvax_city_planner_tablet`, univerzální prostředí
+a vlastní společnou registraci itemu `dejvax_city_planner_tablet:planning_tablet`.
+Na server neinstaluj hlavní klientský plánovač; potřebuje jen tabletový doplněk.
+Item má původní 32×32 pixelovou texturu, CZ/EN název a vlastní kreativní kategorii
+**Dejvax City Planner**. Není přidaný do vanilla kategorií. V kreativním světě si
+ho vezmi z vlastní kategorie; recept ani povinný příkaz nejsou součástí 0.4.0.
+
+Doplněk instaluj vždy na klienta i server. Dostupnost skutečného tabletu je
+ověřená deklarovaným síťovým kanálem serveru. Bez něj se tablet nenabízí v jeho
+kreativní kategorii a klientská obsluha item nepoužije. Pro vanilla server používej
+čistě klientský hlavní JAR bez doplňku; mod nevytváří falešný item s vanilla ID.
+V singleplayeru doplněk automaticky obslouží integrovaný server.
+
+### Průjezdní body, schválení a Road Builder
+
+V **Plánování silnic** nastav A/B, potom **+ Via** a klikni do mapy. Lze zadat až
+16 průjezdních bodů, které všechny alternativy musí navštívit v pořadí zadání.
+**Smazat Via** odstraní celou sadu. Změna průjezdních bodů vyžaduje nový výpočet.
+Jednotlivé varianty dál porovnávej podle délky, sklonu, zásahu a výškového profilu.
+Každý úsek respektuje překážky a nastavené ochrany. Tečná návaznost v průjezdním
+bodě není zaručená; dopady překrývajících se úseků mohou být započtené opakovaně.
+
+**Schválit / JSON** u varianty nebo průchodného návrhu rekonstrukce uloží místní
+plánovací záznam a automaticky exportuje JSON. **Schválené návrhy / JSON** v tabletu
+ukazují dřívější záznamy aktuálního světa a dimenze a umožňují opakovaný export.
+Schválení je plánovací rozhodnutí, **nikoli povolení k demolici**.
+V nastavení silnic lze zadat volitelný registry ID materiálu pro export,
+např. `dejvax_road_builder:asphalt_dark`.
+
+Export obsahuje verzovaný formát, identitu světa, dimenzi, souřadnice celé trasy,
+šířku, výšku, průjezdní body a volitelný materiálový profil. Rekonstrukce mají
+samostatný seznam buněk před/po, nikoli nepravou trasu. Viz
+[specifikace JSON v1](docs/road-builder-plan-v1.md).
+Soubory jsou v `dejvax-city-planner/exports`, historie v `dejvax-city-planner/approved`.
+**Road Builder 0.4.1 zatím tento formát automaticky neimportuje**; jde o připravený
+interoperabilní kontrakt, žádné automatické volání stavebních operací.
+
+### Palety a aktualizace
+
+V **Palety bloků** lze zadat přesné registry ID, vybrat kategorii a přidat/odebrat
+ho. Také lze upravit `config/dejvax-city-planner-palettes.json` a znovu jej načíst.
+Výchozí palety jsou ověřené proti skutečným registrům **Dejvax Road Builderu 0.4.1**
+a **Dejvax Road Signs**: `dejvax_road_builder:*` a `dejvaxroadsigns:*`, nikoli názvy
+odvozené z repozitáře. Používají přesný seznam ID, bez namespace wildcardů.
+Změny platí pro další sken; rozpracovaný sken má neměnnou kopii palety.
+Viz [dokumentace palet](docs/block-palettes.md). Ruční opravy klasifikace zůstávají dostupné.
+
+**Aktualizace** používají veřejné API webu a pravidla Fabric verzí i kompatibility.
+Kontrola probíhá asynchronně, upozorní nejvýše jednou za relaci a nabídne klikatelné
+**Download update / Changelog**. V menu lze automatické kontroly i oznámení vypnout.
+Instalace je vždy ruční; žádné AI služby ani automatické přepisování JARů.
+Podrobnosti v [update checkeru](docs/update-checker.md).
+
+0.4.0 dál čte průzkumy v1/v2/v3 bez migrace. Historie a JSON jsou zvláštní soubory.
 
 ## První průzkum
 
-- **M** otevře mapu. Klávesy lze změnit v nastavení ovládání.
+- **M** otevře tablet; zvol **Interaktivní mapa**. Klávesy lze změnit v nastavení ovládání.
 - **[** nastaví první roh oblasti, **]** druhý. Použije se zaměřený blok;
   když na blok nemíříš, použije se pozice hráče. Výškový rozsah se zadává samostatně.
 - V **Nový sken** zvol režim **dva body**, nebo **rozměry** od prvního rohu směrem +X/+Z.
@@ -96,10 +166,13 @@ Gradle Wrapper je součástí repozitáře. Nastav `JAVA_HOME` na **JDK 25**:
 ./gradlew.bat build
 ./gradlew.bat runClientGameTest
 ./gradlew.bat runClient
+./gradlew.bat runClientGameTest -PwithTablet
 ```
 
 Na Linuxu/macOS použij `./gradlew`. `build` spouští samostatné JUnit testy jádra
-a vytvoří distribuční JAR i zdrojový JAR. `runClientGameTest` spustí skutečný
+a vytvoří hlavní distribuční JAR, zdrojový JAR a volitelný tabletový JAR.
+`-PwithTablet` přidává doplněk do vývojového klienta a herních testů.
+`runClientGameTest` spustí skutečný
 klient a vlastní dočasný svět, připraví testovací bloky a ověří GUI, klasifikaci,
 pauzu, zoom, detail, opravy, ukládání / načítání a neprozkoumané chunky.
 Testovací příprava bloky mění výhradně v tomto dočasném světě.

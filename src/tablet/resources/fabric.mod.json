@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "dejvax_city_planner_tablet",
+  "version": "${version}",
+  "name": "Dejvax City Planner Tablet",
+  "description": "Optional shared item registry. Install on BOTH client and server; City Planner client supplies the planning interface.",
+  "environment": "*",
+  "authors": ["dejviiikk"],
+  "entrypoints": {"main": ["cz.dejvax.cityplanner.tablet.TabletAddon"],"client":["cz.dejvax.cityplanner.tablet.TabletClient"]},
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25", "fabric-api": ">=0.170.0"},
+  "suggests": {"dejvax_city_planner": ">=0.4.0-beta"}
+}

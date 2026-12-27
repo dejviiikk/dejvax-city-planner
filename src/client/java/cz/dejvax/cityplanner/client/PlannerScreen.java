@@ -48,6 +48,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
         button(heightView ? "Mapa: výšky" : "Mapa: objekty", side, 65, 138, () -> { heightView = !heightView; invalidateTexture(); rebuildWidgets(); });
         planning = button("Plánování silnic", side, 88, 138, () -> minecraft.gui.setScreen(new RoadPlanningScreen(this)));
         optimization=button("Optimalizace města",side,111,138,()->minecraft.gui.setScreen(new OptimizationScreen(this)));
+        button(net.minecraft.network.chat.Component.translatable("cityplanner.tablet.menu").getString(),side,134,138,()->minecraft.gui.setScreen(new TabletScreen(this)));
         apply = button("Detail / oprava", side, height - 76, 138, () -> minecraft.gui.setScreen(new ObjectDetailScreen(this, selected)));
         updateButtons(); updateTexture();
     }
@@ -157,6 +158,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
             }
             if (app.planning.from >= 0) marker(g, app.planning.from, "A", 0xFFFFE08A);
             if (app.planning.to >= 0) marker(g, app.planning.to, "B", 0xFF85D8FF);
+            for(int k=0;k<app.planning.waypoints.size();k++)marker(g,app.planning.waypoints.get(k),"V"+(k+1),0xFFFF99DC);
             if(app.optimization.visible&&app.optimization.preview!=null) {
                 var opt=app.optimization;marker(g,opt.preview.proposal().location(),opt.after?"PO":"PŘED",opt.after?0xFF69E9AD:0xFFFFC46B);
             }
@@ -187,7 +189,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
         };
     }
     private void inspect(GuiGraphicsExtractor g, Survey s) {
-        int x = width - 150, y = 138, maxY = height - 84;
+        int x = width - 150, y = 160, maxY = height - 84;
         if (selected < 0) { text(g, "Vyber bod na mapě.", x, y, 138, MUTED); return; }
         String[] lines = {
                 s.category(selected).label,
@@ -220,7 +222,7 @@ public final class PlannerScreen extends PlannerBaseScreen {
                 int x = (int)Math.floor((event.x() - originX()) / scale()), z = (int)Math.floor((event.y() - originY()) / scale());
                 selected = x >= 0 && z >= 0 && x < displayed.bounds.width() && z < displayed.bounds.depth() ? z * displayed.bounds.width() + x : -1;
                 if (pickEndpoint > 0 && selected >= 0) {
-                    app.planning.endpoints(pickEndpoint == 1 ? selected : app.planning.from, pickEndpoint == 2 ? selected : app.planning.to);
+                    if(pickEndpoint==3)app.planning.addWaypoint(selected);else app.planning.endpoints(pickEndpoint == 1 ? selected : app.planning.from, pickEndpoint == 2 ? selected : app.planning.to);
                     pickEndpoint = 0;
                     minecraft.gui.setScreen(new RoadPlanningScreen(this)); return true;
                 }

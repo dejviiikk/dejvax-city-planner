@@ -31,6 +31,31 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
 }
+sourceSets {
+    tablet {
+        compileClasspath += sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.client.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+tasks.register('tabletJar', Jar) {
+    archiveBaseName = 'dejvax-city-planner-tablet'
+    from sourceSets.tablet.output
+}
+tasks.register('tabletSourcesJar', Jar) {
+    archiveBaseName = 'dejvax-city-planner-tablet'
+    archiveClassifier = 'sources'
+    from sourceSets.tablet.allSource
+}
+tasks.named('assemble') { dependsOn tasks.named('tabletJar'),tasks.named('tabletSourcesJar') }
+tasks.named('processTabletResources') {
+    def modVersion = project.version
+    inputs.property 'version', modVersion
+    filesMatching('fabric.mod.json') { expand version: modVersion }
+}
+if (project.hasProperty('withTablet')) {
+    loom.mods { 'dejvax_city_planner_tablet' { sourceSet sourceSets.tablet } }
+}
 test { useJUnitPlatform() }
 fabricApi {
     configureTests {
@@ -40,4 +65,8 @@ fabricApi {
         enableClientGameTests = true
         eula = true
     }
+}
+if (project.hasProperty('withTablet')) {
+    sourceSets.gametest.runtimeClasspath += sourceSets.tablet.output
+    tasks.named('runClientGameTest') { dependsOn tasks.named('tabletClasses') }
 }

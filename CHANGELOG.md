@@ -1,5 +1,26 @@
 # Změny
 
+## 0.4.0-beta — Interactive City Planning Tablet
+
+- Jednotné tabletové menu pro průzkumy, skenování, mapu, nové silnice, rekonstrukce,
+  historii schválených návrhů, palety a aktualizace; CZ/EN popisky nového menu.
+- Zachovaný čistě klientský hlavní mod přes M, bez registrace itemů na vanilla serveru.
+- Samostatný volitelný tabletový doplněk pro klienta i server: skutečný item,
+  původní 32×32 textura, vlastní kreativní kategorie a serverová kontrola dostupnosti.
+- Konfigurovatelné palety přesných registry ID v JSON i GUI, ověřená výchozí podpora
+  Dejvax Road Builderu 0.4.1 a Dejvax Road Signs. Neměnná kopie palety pro každý sken.
+- Průjezdní body (až 16) pro všechny tři varianty silnic a zobrazení v mapě.
+- Trvalá místní historie schválených návrhů, verzovaný JSON export tras a rekonstrukcí,
+  svět/dimenze, šířka, výška a volitelný materiálový profil. Dokumentovaný kontrakt pro Road Builder.
+- Update checker podle webového API a Road Builderu 0.4.1: přesný Fabric ID,
+  kompatibilita a verze, asynchronní HTTP, limit jedné notifikace za relaci,
+  klikatelné Download update / Changelog, deaktivace a CZ/EN.
+- Barevná legenda a skupinové vrstvy mapy; zachované ruční opravy a čtení průzkumů v1/v2/v3.
+- Testy exportu, průjezdních bodů, palet, update checkeru a klientského/společného režimu.
+
+Plánovač ani tablet nestaví a nemaže bloky. Road Builder 0.4.1 zatím JSON kontrakt
+automaticky neimportuje; schválení plánu není povolením k demolici.
+
 ## 0.3.0-beta — Existing City Optimization
 
 - Automatická analýza existujícího města: špatná napojení, objížďky, volné plochy,
