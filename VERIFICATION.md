@@ -1,123 +1,95 @@
-# Ověření 0.4.0-beta
+# Ověření 0.4.1 BETA — Complete UI Overhaul
 
-Datum: 28. prosince 2026. Prostředí: Windows, Temurin JDK 25.0.5,
-Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.170.0+26.3, Loom 1.20.2.
+28. prosince 2026 · Windows · Temurin JDK 25.0.5 · Minecraft Java 26.3 ·
+Fabric Loader 0.20.1 · Fabric API 0.170.0+26.3 · Loom 1.20.2.
+Skutečné herní vykreslování: OpenGL na Intel HD Graphics P630.
 
 ## Automatické kontroly
 
-`gradlew.bat build`:
+`gradlew.bat build` — **67 JUnit testů, žádné selhání, chyba ani přeskočení**.
 
-- 63 JUnit testů: 10 pro skener a úložiště, 15 pro plánování, 16 pro optimalizaci,
-  6 pro palety / průjezdní body / JSON historii a 16 pro update checker.
-  Žádné selhání, chyba ani přeskočený test.
-- Obrácené rohy, záporné souřadnice, validace rozměrů a výškového intervalu.
-- Počet čtení omezený na krok, pauza, pokračování, ukončení.
-- Chybějící chunk i odpojení chunku během rozpracovaného sloupce.
-- Konzervativní klasifikace, kandidát parkoviště a registry ID Road Signs.
-- Seskupování bez přetečení řádků a bez rekurze na ploše 512 × 512.
-- Zachování oprav, výšek a identity světa při uložení a načtení.
-- Nezávislost snapshotu, odmítnutí poškozeného souboru a export CSV.
-- Tři cílové funkce, přímá nejkratší trasa na rovině a odlišné varianty při
-  konfliktu délky se zemními úpravami či zástavbou.
-- Sklon včetně rampy na čtyřech blocích, celá šířka koridoru a diagonální rohy.
-- Zákaz přechodu vody bez mostů, ochrana lesa, pozemků a neprozkoumaných dat.
-- Slepé konce široké vozovky po ztenčení, oddělené sítě a automatická doporučení.
-- Izolovaná zástavba a oddělení konce na hranici průzkumu; velká budova dotýkající
-  se sítě nesmí být označena za izolovanou jen kvůli vzdálenému druhému konci.
-- Uložení ochrany pozemků, nezávislost kopie, kompatibilita načítání formátu v1.
-- Přerušení práce, validace nastavení a vysvětlené neúspěchy hledání.
-- Návrh přes syntetickou rovinu 512 × 512 ve všech třech variantách a ověření
-  zakázaného koridoru při obou preferencích vedení silnice.
-- Optimalizace: oddělené sítě, změřené objížďky, přerušené chodníky, skutečný
-  rozpoznaný přístup k budově, volné plochy, úzké silnice, stísněná větvení a výškově
-  přerušené napojení; konkrétní důvody a potřebné změny.
-- Dopad rozšíření na chráněnou budovu, neprůchodnost neznámých dat a vysvětlení
-  nenalezeného řešení; nemožnost změnit vstupní průzkum samotným návrhem.
-- Jednosměrky vyžadují ruční anotaci; porovnání původní a obrácené dosažitelnosti
-  se zachováním původního směru ve vstupních datech.
-- Dopravní anotace ve formátu v3, čtení v2 i v1, odmítnutí poškozeného směru,
-  nezávislá kopie a odstranění poznámky po překlasifikování silniční buňky.
-- Markdown export s důvodem, dopadem a tabulkou před/po.
-- Ohraničený počet nálezů i při syntetické optimalizaci plochy 512 × 512.
-- Přesné registry ID Road Builderu 0.4.1 a Dejvax Road Signs, oddělení značek od sloupků,
-  validace / reload palet a sken nad vlastní paletou se zachováním UNKNOWN chunků.
-- Návštěva průjezdních bodů v pořadí ve všech variantách a zákaz chráněného bodu.
-- JSON v1: identita světa a dimenze, výšková reference, šířka, materiálový profil,
-  zachování trasy a průjezdních bodů, atomický záznam, historie a přesný opakovaný export.
-- Rekonstrukční JSON s buňkami před/po, zákaz schválení kolizního návrhu, nulové oprávnění k demolici.
-- Update checker: numerické Fabric verze, prerelease pořadí, žádné downgrady,
-  kompatibilita predikátů MC/loaderu, prostředí a kanály, přesný ID/repozitář, HTTPS odkazy,
-  chyby schématu a poškozených záznamů, jednorázová notifikace a throttling.
-- Skutečný lokální HTTP transport: odpověď, 503, nepovolený redirect, příliš velká data
-  a nedostupný server. Konfigurace oznámení přežije opětovné načtení.
+- Zachovaná sada testů skeneru, serializace průzkumů v1/v2/v3, plánování,
+  optimalizace města, palet, průjezdních bodů, archivů JSON a updateru.
+- Kontrola 100 % sloupců neznamená úplné pokrytí. Průzkum nad 32 sloupci
+  nejprve přečte 16 a zaznamená chybějící chunk; po zpřístupnění druhého
+  pokračuje nad stejným průzkumem a přečte pouze 16 nových sloupců.
+  Původní chunk je mezitím nedostupný.
+- Uložení/načtení zachová datum, ruční opravu, ochranu a dopravní poznámku
+  i při pokračování skenu. Opakování bez dostupných dat nevymýšlí pokrytí.
+  Dokončený sloupec tvořený vzduchem se počítá jako přečtený.
+- Zrušený a znovu načtený průzkum nabízí doplnění dosud nenavštívené oblasti.
+- Český a anglický katalog mají shodnou sadu klíčů i formátovacích zástupců;
+  všechny výchozí analytické zprávy mají překlady.
 
-`gradlew.bat runClientGameTest`:
+`gradlew.bat runClientGameTest` — reálný klient bez tabletového doplňku.
 
-- Jeden integrační scénář v reálném klientovi a vlastním dočasném světě.
-- Otevření přes M, obrazovka nastavení skenu, pauza před prvním čtením.
-- Čtení testovací oblasti 16 × 16 bloků ve výškách Y 98–110.
-- Nalezení silnice, vody, stromů, ornice, budovy a volného pozemku.
-- Vykreslení textury, výběr objektu a přiblížení mapy.
-- Detail, ruční oprava, přepínání obrazovek a seznam vrstev.
-- Uložení, výběr ze seznamu, opětovné načtení výšky a ruční opravy.
-- Ochrana vybraného objektu přes UI a opětovné načtení její masky ze souboru.
-- Automatická analýza po načtení, seznam míst a obrazovka nastavení plánování.
-- Výběr bodů A/B skutečnými kliknutími v mapě, výpočet tří variant a kontrola
-  maximálního sklonu i nulového zásahu do chráněné budovy.
-- Náhled zvolené trasy v mapě a vykreslení barevných čar přímo ve světě,
-  včetně vypnutí grafiky bez změny bloků.
-- Zrušení opakovaného výpočtu a odstranění starého plánu po nahrazení průzkumu.
-- Přehled optimalizace, obrazovka pravidel a ruční označení jednosměrného režimu.
-- Přepočet po změně poznámky a výběr aktuálního nálezu z nově vytvořeného seznamu.
-- Konkrétní řešení přístupu k budově, nulový zásah do stavby a export návrhu.
-- Náhled Po na mapě i ve světě, přepnutí Před ve světě a vypnutí zvýraznění.
-- Zachování směrové poznámky během náhledu, uložení a opětovné načtení.
-- Odstranění náhledu optimalizace při nahrazení průzkumu.
-- Sken vzdáleného nenačteného chunku, jeho výpis a export CSV.
-- Kontrola zachování testovací budovy a silnice na serveru po skenování.
-- Tablet přes M, palety, navigace do mapy, průjezdní bod přes mapové kliknutí,
-  schválení varianty a strojové načtení vytvořeného JSON, seznam schválených návrhů.
-- Klientský režim: absence registrace skutečného tabletového itemu.
-- Update UI nad deterministickým fixture fetcherem: pracovní vlákno mimo game thread,
-  jeden požadavek při opakovaném vstupu, jednorázové oznámení, dva OPEN_URL odkazy,
-  Minecraft potvrzení odkazu a uložené vypnutí.
+- Klávesa **M** otevře přímo jednoduchou mapu, bez výběru bodů.
+- **Analyzovat okolí** skutečně vytvoří oblast 512 × 512 kolem hráče.
+  Následuje zrušení tohoto rozsáhlého testovacího skenu; klasifikační scénář
+  používá samostatnou plně načtenou oblast 16 × 16, Y 98–110.
+- Skutečné bloky silnice, vody, stromů, ornice a cihlové budovy v dočasném světě.
+  Kontrola úplného pokrytí a automatické přípravy analýz.
+- Úplná mapa při **GUI scale 2, 3 a 4**, rozlišení **1920 × 1080**.
+  Ověření mezí tlačítek, přibližování, tažení, obnovení celé mapy a návratu přes
+  **Esc → svět → M → mapa** při každém měřítku.
+- Skutečné přepnutí jazyka na češtinu a screenshot po dokončení načítacího
+  překryvu. Tlačítka a stav mapy odpovídají aktuálnímu jazyku hry.
+- Jediné kliknutí na doporučení otevře svět a vykreslí náhled. Opětovné otevření
+  mapy ukáže žlutou navrženou trasu; tlačítko vypnutí skryje zvýraznění.
+- Vzdálená nenačtená oblast 16 × 16: úloha je hotová, pokrytí **0 %**.
+  Screenshoty neúplné mapy při **GUI scale 2, 3 a 4**. Ruční pokračování bez
+  nových dat stále ukazuje 0 %. Po přesunu testovacího hráče do této oblasti
+  klient přijme chunky a automaticky doplní **tentýž objekt průzkumu** na 100 %.
+- Pokročilý režim: výběr objektu a oprava, ochrana, vrstvy, uložení/načtení,
+  dopravní poznámky, výběr A/B a průjezdního bodu, tři varianty silnic,
+  dodržení sklonu a ochran, světové náhledy, optimalizace, export a historie JSON.
+- Updater: asynchronní požadavek mimo herní vlákno, throttling, jedna notifikace,
+  potvrzení HTTPS odkazů a trvalé vypnutí upozornění.
+- Hlavní klientský mod neregistruje žádný tabletový item.
 
-`gradlew.bat runClientGameTest -PwithTablet`:
+`gradlew.bat runClientGameTest -PwithTablet` — stejný hlavní scénář s doplňkem,
+navíc použití skutečného tabletu v integrovaném serveru, vlastní kreativní
+kategorie a síťové připojení k testovacímu dedikovanému serveru. Pravé tlačítko
+tabletu otevře přímo mapu; ověří se registrace a serverový kanál dostupnosti.
 
-- Skutečný registrovaný tablet v integrovaném serveru otevře menu pravým tlačítkem.
-- Vlastní kreativní kategorie obsahuje jediný tablet, žádná vanilla kategorie jej nepřidává.
-- Testovací dedikovaný server, síťové připojení, synchronizovaný item a potvrzená podpora
-  serverového kanálu; použití tabletu opět otevře menu.
-- Hlavní klientský integrační scénář se skenováním a ukládáním proběhne i s doplňkem.
-- Screenshoty zahrnují tabletové menu, vlastní kreativní kategorii, historii a update UI.
+Produkční JARy byly zkontrolovány jako ZIP: verze 0.4.1-beta, prostředí `client`
+u hlavního modu a `*` u doplňku, bytecode Java 25 (major 69), bez testovacích tříd.
+Distribuce obsahuje oba JARy a SHA256SUMS.txt. Screenshotový archiv obsahuje
+pouze PNG a tento protokol; žádné herní saves ani uživatelské konfigurace.
 
-Klient používal OpenGL na Intel HD Graphics P630. Log vývojového klienta může
-obsahovat upozornění na neexistující prázdnou cestu klientských resources,
-offline autorizaci Realms a výchozí nastavení anizotropního filtrování.
-Výsledky kontrol určuje dokončený test a návratový kód Gradlu.
+## Skutečné screenshoty
 
-## Rozsah ověření
+Snímky pocházejí přímo z herního framebufferu integračních testů. Nejsou to
+návrhy UI ani dodatečně skládané ilustrace. Malá testovací mapa používá skutečné
+bloky v kontrolované oblasti, proto má jednoduchý geometrický vzhled.
 
-Distribuční JAR obsahuje klientskou inicializaci, produkční třídy a resources;
-neobsahuje testovací mod ani přípravu testovacích bloků.
-Samostatný tabletový JAR má odlišné mod ID, univerzální prostředí a vlastní
-registraci itemu; neobsahuje analytické klientské třídy hlavního modu.
-Produkční adaptér světa nabízí pouze načtení existujícího klientského chunku
-s `create=false` a čtení blokových stavů.
+- [Úplná mapa — scale 2](docs/screenshots/0.4.1/map-scale-2.png)
+- [Úplná mapa — scale 3](docs/screenshots/0.4.1/map-scale-3.png)
+- [Úplná mapa — scale 4](docs/screenshots/0.4.1/map-scale-4.png)
+- [České UI — scale 4](docs/screenshots/0.4.1/map-czech-scale-4.png)
+- [Neúplné pokrytí — scale 2](docs/screenshots/0.4.1/incomplete-scale-2.png)
+- [Neúplné pokrytí — scale 3](docs/screenshots/0.4.1/incomplete-scale-3.png)
+- [Neúplné pokrytí — scale 4](docs/screenshots/0.4.1/incomplete-scale-4.png)
+- [Doporučení zvýrazněné ve světě](docs/screenshots/0.4.1/world-highlight.png)
+- [Navržená trasa v jednoduché mapě](docs/screenshots/0.4.1/suggested-route.png)
+- [Automaticky doplněný průzkum](docs/screenshots/0.4.1/exploration-complete.png)
+- [Jednoduché nastavení](docs/screenshots/0.4.1/settings.png)
+- [Fyzický tablet na dedikovaném serveru](docs/screenshots/0.4.1/dedicated-tablet.png)
 
-Nebyl proveden výkonnostní benchmark celého skenu 512 × 512 v reálném městě,
-test na vzdáleném multiplayer serveru ani herní test s nainstalovaným Saro’s
-Road Signs. Jeho identifikátory byly zkontrolovány proti distribučnímu JARu 4.22
-pro Fabric 26.3; žádné jeho třídy ani assety se do tohoto projektu nepřebírají.
-Přesnost heuristik není měřená na referenční sadě měst. Test 512 × 512 je
-ověření syntetického plánovacího vstupu; nenahrazuje měření FPS v reálném městě.
-Mosty jsou testované jako povolení / zákaz vodního koridoru, nikoli statika
-stavební konstrukce. Návrhy nepředstavují simulaci provozu a víceúrovňových komunikací.
-Geometrické heuristiky optimalizace nejsou ověřené na referenční sadě reálných měst;
-návrhy křižovatek a parkovišť jsou koncepční. Směrový model vychází pouze z ručních
-poznámek, nikoli z automatického čtení orientace dopravních značek.
-Výchozí registry palet byly ověřeny proti lokálním zdrojům Road Builderu 0.4.1
-a Dejvax Road Signs; společný herní test obou cizích modů není součástí tohoto běhu.
-Export je zdokumentovaný kontrakt. Import v Road Builderu 0.4.1 zde nebyl přidán
-ani tvrzen jako funkční. Připojení k veřejnému vanilla serveru nebylo testováno;
-čistě klientský režim ověřuje, že vůbec neregistruje item ani vanilla náhražku.
+## Rozsah a omezení
+
+Celý výchozí průzkum 512 × 512 v plném výškovém rozsahu dimenze nebyl dokončen
+ani benchmarkován v reálném městě. Jeho velikost a spuštění se ověřují přes UI;
+úplné a neúplné čtení se ověřuje na kontrolovaných oblastech a syntetických
+vstupech. Testy nenahrazují měření FPS v rozsáhlém městě ani ověření heuristik
+na referenční sadě skutečných staveb. Není proveden test na veřejném vanilla
+serveru; client-only registrace a čtení pouze dostupných klientských chunků jsou
+ověřené samostatně. Produkční kód nikdy neotevírá nenačtené serverové chunky.
+
+Heuristiky rozpoznávání, plánování a optimalizace zůstávají geometrické.
+Zvýraznění je pouze klientská grafika a nemění bloky. JSON export nepřidává
+import do Road Builderu. Hloubková kompatibilita cizích modů není nově rozšiřována.
+
+Vývojový klient může zapisovat známá upozornění na prázdnou cestu resources,
+offline autorizaci Realms nebo výchozí anizotropní filtr. Výsledek gate určuje
+dokončení herních testů a návratový kód Gradlu.

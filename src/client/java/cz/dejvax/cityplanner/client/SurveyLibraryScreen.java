@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.client;
 
+import cz.dejvax.cityplanner.Texts;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.nio.file.Path;
 import java.time.*;
@@ -11,7 +13,7 @@ final class SurveyLibraryScreen extends PlannerBaseScreen {
     private List<Path> files = List.of();
     private int page;
     private boolean requested;
-    SurveyLibraryScreen(PlannerScreen parent) { super("Uložené průzkumy tohoto světa"); this.parent = parent; }
+    SurveyLibraryScreen(PlannerScreen parent) { super(Texts.get("cityplanner.legacy.082")); this.parent = parent; }
     @Override protected void init() {
         if (!requested) { requested = true; app.list(paths -> { files = paths; if (minecraft.gui.screen() == this) rebuildWidgets(); }); }
         int rows = Math.max(1, (height - 110) / 24);
@@ -26,13 +28,13 @@ final class SurveyLibraryScreen extends PlannerBaseScreen {
             button(label, 30, 60 + row * 24, width - 60, () -> { app.load(file); parent.resetView(); minecraft.gui.setScreen(parent); })
                     .active = !app.busy && (app.job == null || !app.job.active());
         }
-        button("Zpět", 12, height - 28, 80, this::onClose);
+        button(Texts.get("cityplanner.legacy.083"), 12, height - 28, 80, this::onClose);
         button("<", width - 100, height - 28, 38, () -> { page--; rebuildWidgets(); }).active = page > 0;
         button(">", width - 54, height - 28, 38, () -> { page++; rebuildWidgets(); }).active = (page + 1) * rows < files.size();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
         super.extractRenderState(g, mx, my, dt);
-        text(g, app.busy ? "Načítám…" : files.isEmpty() ? "Zatím není uložen žádný průzkum." : "Vyber průzkum · " + files.size() + " souborů", 30, 40, width - 60, MUTED);
+        text(g, app.busy ? Texts.get("cityplanner.legacy.084") : files.isEmpty() ? Texts.get("cityplanner.legacy.085") : Texts.get("cityplanner.legacy.086") + files.size() + Texts.get("cityplanner.legacy.087"), 30, 40, width - 60, MUTED);
         text(g, app.status, 12, height - 42, width - 24, MUTED);
     }
     @Override public void onClose() { minecraft.gui.setScreen(parent); }

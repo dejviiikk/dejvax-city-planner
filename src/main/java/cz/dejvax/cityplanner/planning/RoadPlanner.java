@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.planning;
 
+import cz.dejvax.cityplanner.Texts;
+
 import cz.dejvax.cityplanner.scan.*;
 import java.util.*;
 import java.util.function.IntConsumer;
@@ -49,7 +51,7 @@ public final class RoadPlanner {
             RoadNetwork.cancelled();List<RoadPlan.Point> points=new ArrayList<>();double length=0,slope=0,earth=0;int buildings=0,forest=0,water=0;String failure="";
             for(int leg=1;leg<stops.size();leg++){
                 var part=search(stops.get(leg-1),stops.get(leg),objective);
-                if(!part.found()){failure="Úsek "+leg+": "+part.failure();break;}
+                if(!part.found()){failure=Texts.get("cityplanner.legacy.349")+leg+": "+part.failure();break;}
                 points.addAll(points.isEmpty()?part.points():part.points().subList(1,part.points().size()));
                 var m=part.metrics();length+=m.length();slope=Math.max(slope,m.maxSlopePercent());earth+=m.earthwork();buildings+=m.buildingCells();forest+=m.forestCells();water+=m.waterCells();
             }
@@ -63,8 +65,8 @@ public final class RoadPlanner {
     private RoadPlan.Variant failure(RoadPlan.Objective objective, String text) { return new RoadPlan.Variant(objective, List.of(), null, text); }
     private RoadPlan.Variant search(int from, int to, RoadPlan.Objective objective) {
         if (from < 0 || to < 0 || from >= blocked.length || to >= blocked.length || from == to)
-            return failure(objective, "Vyber dva různé body uvnitř průzkumu.");
-        if (blocked[from] || blocked[to]) return failure(objective, "Šířka silnice nebo ochrany blokují počátek či konec trasy.");
+            return failure(objective, Texts.get("cityplanner.legacy.294"));
+        if (blocked[from] || blocked[to]) return failure(objective, Texts.get("cityplanner.legacy.295"));
         int states = blocked.length * 8;
         float[] costs = new float[states]; Arrays.fill(costs, Float.POSITIVE_INFINITY);
         int[] previous = new int[states]; Arrays.fill(previous, -1);
@@ -76,7 +78,7 @@ public final class RoadPlanner {
             Entry current = open.poll(); if (current.g != costs[current.state]) continue;
             int cell = current.state / 8, heading = current.state % 8;
             if (cell == to) return result(current.state, previous, objective);
-            if (++expanded > MAX_EXPANSIONS || open.size() > 800_000) return failure(objective, "Dosažen limit hledání. Zkrať trasu nebo zmenši oblast.");
+            if (++expanded > MAX_EXPANSIONS || open.size() > 800_000) return failure(objective, Texts.get("cityplanner.legacy.296"));
             for (int dir = 0; dir < 8; dir++) for (int strideChoice = 0; strideChoice < 2; strideChoice++) {
                 int stride = strideChoice == 0 ? 1 : 4;
                 int nx = cell % w + DX[dir] * stride, nz = cell / w + DZ[dir] * stride;
@@ -95,7 +97,7 @@ public final class RoadPlanner {
                 if (cost < costs[next]) { costs[next] = cost; previous[next] = current.state; open.add(new Entry(next, cost, cost + distance(target, to))); }
             }
         }
-        return failure(objective, "V nasnímaných datech neexistuje trasa splňující sklon, šířku a ochrany.");
+        return failure(objective, Texts.get("cityplanner.legacy.297"));
     }
     private double distance(int a, int b) { return Math.hypot(a % w - b % w, a / w - b / w); }
     private double deck(int i) { return s.heights[i] + 1.0; }

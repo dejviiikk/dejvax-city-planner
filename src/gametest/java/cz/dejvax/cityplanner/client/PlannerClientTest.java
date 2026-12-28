@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.client;
 
+import cz.dejvax.cityplanner.Texts;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import cz.dejvax.cityplanner.scan.*;
 import cz.dejvax.cityplanner.planning.*;
@@ -36,12 +38,23 @@ public final class PlannerClientTest implements FabricClientGameTest {
             context.waitFor(client -> client.level.getBlockState(new BlockPos(x0 + 7, 104, z0 + 7)).is(Blocks.BRICKS));
             context.getInput().pressKey(InputConstants.KEY_M);
             context.waitForScreen(TabletScreen.class);context.takeScreenshot("20-tablet-home");
+            context.clickScreenButton("cityplanner.ui.analyze");
+            context.runOnClient(client -> {
+                var app=CityPlannerClient.INSTANCE;var bounds=app.survey().bounds;var pos=client.player.blockPosition();
+                require(bounds.width()==512 && bounds.depth()==512,"Default area is not 512 by 512");
+                require(bounds.minX()==pos.getX()-256 && bounds.minZ()==pos.getZ()-256,"Default area is not centered on player");
+                app.job.cancel();
+            });
+            context.clickScreenButton("⚙");context.waitForScreen(TabletSettingsScreen.class);
+            context.takeScreenshot("32-simple-settings");
+            context.clickScreenButton("cityplanner.ui.advanced");context.waitForScreen(PlannerScreen.class);
+            context.clickScreenButton("cityplanner.tablet.menu");context.waitForScreen(TabletSettingsScreen.class);
             context.clickScreenButton("cityplanner.tablet.palette");context.waitForScreen(PaletteScreen.class);
             context.takeScreenshot("21-block-palettes");context.clickScreenButton("gui.back");
-            context.clickScreenButton("cityplanner.tablet.map");
+            context.clickScreenButton("cityplanner.ui.advanced");
             context.waitForScreen(PlannerScreen.class);
-            context.clickScreenButton("Nový sken"); context.waitForScreen(ScanSetupScreen.class);
-            context.takeScreenshot("01-scan-setup"); context.clickScreenButton("Zpět");
+            context.clickScreenButton(Texts.get("cityplanner.legacy.017")); context.waitForScreen(ScanSetupScreen.class);
+            context.takeScreenshot("01-scan-setup"); context.clickScreenButton(Texts.get("cityplanner.legacy.083"));
             context.runOnClient(client -> {
                 var app = CityPlannerClient.INSTANCE;
                 app.start(new ScanBounds(x0, z0, x0 + 15, z0 + 15, 98, 110)); app.job.pauseOrResume();
@@ -65,13 +78,14 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 screen.mouseScrolled(x, y, 0, 2);
             });
             context.takeScreenshot("02-survey-map");
-            context.clickScreenButton("Detail / oprava"); context.waitForScreen(ObjectDetailScreen.class);
-            context.takeScreenshot("03-object-detail"); context.clickScreenButton("Chránit pozemek");
-            context.clickScreenButton("Detail / oprava"); context.clickScreenButton("Použít");
-            context.clickScreenButton("Vrstvy"); context.waitForScreen(LayersScreen.class);
-            context.takeScreenshot("04-layers"); context.clickScreenButton("Zpět na mapu");
-            context.clickScreenButton("Uložit"); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);
-            context.clickScreenButton("Uložené"); context.waitForScreen(SurveyLibraryScreen.class);
+            verifySimpleMap(context,singleplayer,x0,z0);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.029")); context.waitForScreen(ObjectDetailScreen.class);
+            context.takeScreenshot("03-object-detail"); context.clickScreenButton(Texts.get("cityplanner.legacy.094"));
+            context.clickScreenButton(Texts.get("cityplanner.legacy.029")); context.clickScreenButton(Texts.get("cityplanner.legacy.096"));
+            context.clickScreenButton(Texts.get("cityplanner.legacy.024")); context.waitForScreen(LayersScreen.class);
+            context.takeScreenshot("04-layers"); context.clickScreenButton(Texts.get("cityplanner.legacy.088"));
+            context.clickScreenButton(Texts.get("cityplanner.legacy.021")); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.022")); context.waitForScreen(SurveyLibraryScreen.class);
             context.waitFor(client -> !CityPlannerClient.INSTANCE.busy); context.takeScreenshot("05-library");
             String savedButton = context.computeOnClient(client -> client.gui.screen().children().stream()
                     .filter(child -> child instanceof net.minecraft.client.gui.components.Button)
@@ -86,22 +100,22 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 require(s.protectedLand.get(8 * 16 + 8), "Protected parcel was not restored");
             });
             context.waitFor(client -> !CityPlannerClient.INSTANCE.planning.busy() && CityPlannerClient.INSTANCE.planning.network != null);
-            context.clickScreenButton("Plánování silnic"); context.waitForScreen(RoadPlanningScreen.class);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.134")); context.waitForScreen(RoadPlanningScreen.class);
             context.takeScreenshot("07-road-network");
-            context.clickScreenButton("Analýza / místa"); context.waitForScreen(NetworkDetailsScreen.class);
-            context.takeScreenshot("08-network-places"); context.clickScreenButton("Zpět");
-            context.clickScreenButton("Nastavení"); context.waitForScreen(PlanningSettingsScreen.class);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.136")); context.waitForScreen(NetworkDetailsScreen.class);
+            context.takeScreenshot("08-network-places"); context.clickScreenButton(Texts.get("cityplanner.legacy.083"));
+            context.clickScreenButton(Texts.get("cityplanner.legacy.137")); context.waitForScreen(PlanningSettingsScreen.class);
             context.runOnClient(client -> {
                 var boxes = client.gui.screen().children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox)
                         .map(c -> (net.minecraft.client.gui.components.EditBox)c).toList();
                 boxes.get(1).setValue("1");
             });
-            context.takeScreenshot("09-road-settings"); context.clickScreenButton("Použít nastavení");
-            context.clickScreenButton("Bod A"); context.waitForScreen(PlannerScreen.class); context.waitTicks(2);
+            context.takeScreenshot("09-road-settings"); context.clickScreenButton(Texts.get("cityplanner.legacy.169"));
+            context.clickScreenButton(Texts.get("cityplanner.legacy.138")); context.waitForScreen(PlannerScreen.class); context.waitTicks(2);
             selectMapPoint(context, 5, 5);
-            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton("Bod B"); context.waitTicks(2);
+            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton(Texts.get("cityplanner.legacy.139")); context.waitTicks(2);
             selectMapPoint(context, 10, 11);
-            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton("3 varianty");
+            context.waitForScreen(RoadPlanningScreen.class); context.clickScreenButton(Texts.get("cityplanner.legacy.140"));
             context.waitFor(client -> !CityPlannerClient.INSTANCE.planning.busy() && CityPlannerClient.INSTANCE.planning.plan != null);
             context.runOnClient(client -> {
                 var planner = CityPlannerClient.INSTANCE.planning;
@@ -113,8 +127,8 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 }
             });
             context.waitTicks(2); context.takeScreenshot("10-road-variants");
-            context.clickScreenButton("+ Via (0)");context.waitForScreen(PlannerScreen.class);context.waitTicks(2);selectMapPoint(context,5,10);
-            context.waitForScreen(RoadPlanningScreen.class);context.clickScreenButton("3 varianty");
+            context.clickScreenButton(Texts.get("cityplanner.legacy.141")+"0)");context.waitForScreen(PlannerScreen.class);context.waitTicks(2);selectMapPoint(context,5,10);
+            context.waitForScreen(RoadPlanningScreen.class);context.clickScreenButton(Texts.get("cityplanner.legacy.140"));
             context.waitFor(client->!CityPlannerClient.INSTANCE.planning.busy()&&CityPlannerClient.INSTANCE.planning.plan!=null);
             context.runOnClient(client->{
                 var app=CityPlannerClient.INSTANCE;require(app.planning.waypoints.size()==1,"Waypoint UI did not retain point");
@@ -132,7 +146,7 @@ public final class PlannerClientTest implements FabricClientGameTest {
                     require(json.getAsJsonArray("waypoints").size()==1,"JSON lost waypoint");require(!json.get("demolitionAuthorized").getAsBoolean(),"Approval authorized demolition");
                 }catch(java.io.IOException e){throw new AssertionError(e);}
             });
-            context.clickScreenButton("Nejkratší"); context.waitForScreen(PlannerScreen.class); context.waitTicks(6);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.285")); context.waitForScreen(PlannerScreen.class); context.waitTicks(6);
             context.takeScreenshot("11-road-map-preview");
             context.setScreen(() -> null);
             singleplayer.getServer().runCommand("gamemode spectator @a");
@@ -147,40 +161,40 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 require(planner.busy(),"Replanning did not start"); planner.cancel(); require(!planner.busy(),"Cancellation did not clear pending task");
             });
             context.setScreen(PlannerScreen::new);
-            context.clickScreenButton("cityplanner.tablet.menu");context.waitForScreen(TabletScreen.class);context.clickScreenButton("cityplanner.tablet.approved");
+            context.clickScreenButton("cityplanner.tablet.menu");context.waitForScreen(TabletSettingsScreen.class);context.clickScreenButton("cityplanner.tablet.approved");
             context.waitForScreen(ApprovedPlansScreen.class);context.waitFor(client->!CityPlannerClient.INSTANCE.busy);context.waitTicks(2);context.takeScreenshot("22-approved-history");
-            context.clickScreenButton("gui.back");context.clickScreenButton("cityplanner.tablet.map");
+            context.clickScreenButton("gui.back");context.clickScreenButton("cityplanner.ui.back_map");
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
-            context.clickScreenButton("Optimalizace města");context.waitForScreen(OptimizationScreen.class);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.028"));context.waitForScreen(OptimizationScreen.class);
             context.takeScreenshot("13-city-optimization");
-            context.clickScreenButton("Pravidla");context.waitForScreen(OptimizationRulesScreen.class);
-            context.takeScreenshot("14-optimization-rules");context.clickScreenButton("Použít pravidla");
+            context.clickScreenButton(Texts.get("cityplanner.legacy.187"));context.waitForScreen(OptimizationRulesScreen.class);
+            context.takeScreenshot("14-optimization-rules");context.clickScreenButton(Texts.get("cityplanner.legacy.202"));
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy());
-            context.clickScreenButton("Jednosměrky");context.waitForScreen(TrafficAnnotationScreen.class);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.189"));context.waitForScreen(TrafficAnnotationScreen.class);
             context.runOnClient(client->{
                 var boxes=client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.EditBox).map(c->(net.minecraft.client.gui.components.EditBox)c).toList();
                 boxes.get(0).setValue(""+x0);boxes.get(1).setValue(""+z0);boxes.get(2).setValue(""+(x0+15));boxes.get(3).setValue(""+(z0+3));
             });
-            context.clickScreenButton("Směr: Neurčeno / obousměrně");
-            context.takeScreenshot("15-one-way-annotation");context.clickScreenButton("Uložit označení do mapy");
+            context.clickScreenButton(Texts.get("cityplanner.legacy.210")+Texts.get("cityplanner.legacy.211"));
+            context.takeScreenshot("15-one-way-annotation");context.clickScreenButton(Texts.get("cityplanner.legacy.216"));
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
-            context.waitFor(client->client.gui.screen().children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().startsWith("Budova bez přístupu")));
+            context.waitFor(client->client.gui.screen().children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().startsWith(Texts.get("cityplanner.legacy.274"))));
             String proposalButton=context.computeOnClient(client->client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button)
-                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.startsWith("Budova bez přístupu")).findFirst().orElseThrow());
+                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.startsWith(Texts.get("cityplanner.legacy.274"))).findFirst().orElseThrow());
             context.clickScreenButton(proposalButton);context.waitForScreen(ProposalDetailScreen.class);
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy());
             context.runOnClient(client->{var preview=CityPlannerClient.INSTANCE.optimization.preview;require(preview!=null,"Missing proposal preview: "+CityPlannerClient.INSTANCE.optimization.status);require(preview.feasible(),preview.limitation());require(preview.impact().buildings()==0,"Access proposal touches building");});
             context.waitTicks(2);context.takeScreenshot("16-proposal-detail");
-            context.clickScreenButton("Export návrhu");context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
-            context.clickScreenButton("Po");context.clickScreenButton("Mapa / náhled");context.waitForScreen(PlannerScreen.class);context.waitTicks(6);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.246"));context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.241"));context.clickScreenButton(Texts.get("cityplanner.legacy.148"));context.waitForScreen(PlannerScreen.class);context.waitTicks(6);
             context.takeScreenshot("17-city-after-map");context.setScreen(()->null);
             context.waitFor(client->OptimizationPreview.lastRenderedCells>0);context.takeScreenshot("18-city-after-world");
             context.runOnClient(client->CityPlannerClient.INSTANCE.optimization.after=false);context.waitTicks(3);
             context.takeScreenshot("19-city-before-world");
             context.runOnClient(client->{CityPlannerClient.INSTANCE.optimization.visible=false;require(CityPlannerClient.INSTANCE.survey().roadDirections[0]==1,"Traffic annotation changed during preview");});
             context.waitTicks(3);context.runOnClient(client->require(OptimizationPreview.lastRenderedCells==0,"Optimization preview did not hide"));
-            context.setScreen(PlannerScreen::new);context.clickScreenButton("Uložit");context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
-            context.clickScreenButton("Uložené");context.waitForScreen(SurveyLibraryScreen.class);context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.setScreen(PlannerScreen::new);context.clickScreenButton(Texts.get("cityplanner.legacy.021"));context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.022"));context.waitForScreen(SurveyLibraryScreen.class);context.waitFor(client->!CityPlannerClient.INSTANCE.busy);
             String annotatedSaved=context.computeOnClient(client->client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button)
                     .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.matches("[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}.*")).findFirst().orElseThrow());
             context.clickScreenButton(annotatedSaved);context.waitFor(client->!CityPlannerClient.INSTANCE.busy&&CityPlannerClient.INSTANCE.job.state()==ScanJob.State.COMPLETE);
@@ -197,12 +211,79 @@ public final class PlannerClientTest implements FabricClientGameTest {
                 require(CityPlannerClient.INSTANCE.planning.plan == null, "Old road preview survived a replacement survey");
                 require(CityPlannerClient.INSTANCE.optimization.preview==null,"Optimization preview survived a replacement survey");
             });
-            context.clickScreenButton("Chunky"); context.waitForScreen(MissingChunksScreen.class);
+            context.runOnClient(client -> require(CityPlannerClient.INSTANCE.survey().sampledCells()==0,"Unloaded chunk fabricated coverage"));
+            var partial = context.computeOnClient(client -> CityPlannerClient.INSTANCE.survey());
+            context.setScreen(TabletScreen::new); context.waitTicks(6); context.takeScreenshot("34-incomplete-coverage");
+            context.getInput().resizeWindow(1920,1080);
+            for(int scale:new int[]{2,3,4}) {
+                context.runOnClient(client->{client.options.guiScale().set(scale);client.resizeGui();client.gui.setScreen(new TabletScreen());});
+                context.waitTicks(6);context.takeScreenshot("34-incomplete-gui-scale-"+scale);
+            }
+            context.getInput().resizeWindow(1280,720);
+            context.runOnClient(client->{client.options.guiScale().set(2);client.resizeGui();client.gui.setScreen(new TabletScreen());});
+            context.clickScreenButton("cityplanner.ui.continue");
+            context.waitFor(client -> CityPlannerClient.INSTANCE.job.state()==ScanJob.State.COMPLETE);
+            context.runOnClient(client -> require(CityPlannerClient.INSTANCE.survey().sampledCells()==0,"Unavailable retry fabricated coverage"));
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitForScreen(null);
+            singleplayer.getServer().runCommand("tp @a "+(x0+2056)+" 110 "+(z0+8));
+            singleplayer.getConnection().waitForClientboundPackets();
+            context.waitFor(client -> CityPlannerClient.INSTANCE.job.state()==ScanJob.State.COMPLETE && CityPlannerClient.INSTANCE.survey().sampledCells()==256,1200);
+            context.runOnClient(client -> require(CityPlannerClient.INSTANCE.survey()==partial,"Exploration replaced the survey"));
+            context.setScreen(TabletScreen::new); context.waitTicks(6);context.takeScreenshot("35-exploration-complete");
+            context.setScreen(PlannerScreen::new);
+            context.clickScreenButton(Texts.get("cityplanner.legacy.023")); context.waitForScreen(MissingChunksScreen.class);
             context.clickScreenButton("Export CSV"); context.waitFor(client -> !CityPlannerClient.INSTANCE.busy);
             context.takeScreenshot("06-missing-chunks");
             context.setScreen(() -> null);
         }
         verifyUpdates(context);
+    }
+    private void verifySimpleMap(ClientGameTestContext context,net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world,int x0,int z0) {
+        var editor=context.computeOnClient(client -> (PlannerScreen)client.gui.screen());
+        context.getInput().resizeWindow(1920,1080);
+        for(int scale : new int[]{2,3,4}) {
+            context.runOnClient(client -> { client.options.guiScale().set(scale); client.resizeGui(); client.gui.setScreen(new TabletScreen()); });
+            context.waitTicks(8);
+            context.runOnClient(client -> {
+                var screen=(TabletScreen)client.gui.screen();
+                require(!screen.advanced,"Simple map opened expert mode");
+                for(var child:screen.children()) if(child instanceof net.minecraft.client.gui.components.Button b) {
+                    require(b.getX()>=0 && b.getY()>=0 && b.getX()+b.getWidth()<=screen.width && b.getY()+b.getHeight()<=screen.height,"Button outside GUI bounds");
+                }
+                double x=(screen.width-150)/2.0,y=(screen.height+13)/2.0;
+                require(screen.mouseScrolled(x,y,0,1),"Simple map zoom failed");
+                var down=new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
+                screen.mouseClicked(down,false);screen.mouseDragged(new MouseButtonEvent(x+12,y+8,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),12,8);screen.mouseReleased(down);
+                screen.mouseClicked(new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
+            });
+            context.takeScreenshot("30-map-gui-scale-"+scale);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);context.waitForScreen(null);
+            context.getInput().pressKey(InputConstants.KEY_M);context.waitForScreen(TabletScreen.class);
+        }
+        var reload=context.computeOnClient(client->{client.getLanguageManager().setSelected("cs_cz");client.options.languageCode="cs_cz";return client.reloadResourcePacks();});
+        context.waitFor(client->reload.isDone() && client.gui.overlay()==null,1200);reload.join();context.setScreen(TabletScreen::new);context.waitTicks(6);
+        context.takeScreenshot("31-map-czech-scale-4");
+        var english=context.computeOnClient(client->{client.getLanguageManager().setSelected("en_us");client.options.languageCode="en_us";return client.reloadResourcePacks();});
+        context.waitFor(client->english.isDone() && client.gui.overlay()==null,1200);english.join();context.setScreen(TabletScreen::new);
+        world.getServer().runCommand("gamemode spectator @a");
+        world.getServer().runCommand("tp @a "+(x0+8)+" 119 "+(z0+22)+" 180 55");
+        world.getConnection().waitForClientboundPackets();context.waitTicks(10);
+        context.waitFor(client->CityPlannerClient.INSTANCE.optimization.report!=null&&!CityPlannerClient.INSTANCE.optimization.busy());
+        context.waitTicks(6);
+        String recommendation=context.computeOnClient(client->client.gui.screen().children().stream()
+            .filter(c->c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getY()>=141)
+            .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).findFirst().orElseThrow());
+        context.clickScreenButton(recommendation);context.waitForScreen(null);
+        context.waitFor(client->CityPlannerClient.INSTANCE.optimization.preview!=null&&!CityPlannerClient.INSTANCE.optimization.busy());
+        context.runOnClient(client->require(CityPlannerClient.INSTANCE.optimization.visible&&CityPlannerClient.INSTANCE.optimization.after,"One-click recommendation failed"));
+        context.waitFor(client->OptimizationPreview.lastRenderedCells>0);
+        context.takeScreenshot("33-one-click-world-highlight");
+        context.getInput().pressKey(InputConstants.KEY_M);context.waitForScreen(TabletScreen.class);context.waitTicks(6);
+        context.takeScreenshot("36-suggested-route-on-map");
+        context.clickScreenButton("cityplanner.ui.hide_highlight");
+        context.runOnClient(client->require(!CityPlannerClient.INSTANCE.optimization.visible,"Hide highlight action failed"));
+        context.getInput().resizeWindow(1280,720);
+        context.runOnClient(client->{client.options.guiScale().set(2);client.resizeGui();client.gui.setScreen(editor);});
     }
     private void verifyTabletMode(ClientGameTestContext context,net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world){
         boolean addon=net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dejvax_city_planner_tablet");

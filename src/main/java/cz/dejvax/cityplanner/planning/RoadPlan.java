@@ -4,7 +4,7 @@ import java.util.List;
 
 public record RoadPlan(int from, int to, PlanningSettings settings, List<Variant> variants) {
     public enum Objective {
-        SHORTEST("Nejkratší", 0xFFFFBD59), EARTHWORK("Šetrná k terénu", 0xFF59D9C1), BUILDINGS("Šetrná k zástavbě", 0xFFBD93FF);
+        SHORTEST("cityplanner.legacy.285", 0xFFFFBD59), EARTHWORK("cityplanner.legacy.286", 0xFF59D9C1), BUILDINGS("cityplanner.legacy.287", 0xFFBD93FF);
         public final String label; public final int color;
         Objective(String label, int color) { this.label = label; this.color = color; }
     }

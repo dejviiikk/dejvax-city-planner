@@ -9,6 +9,49 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScannerTest {
+    @Test void cancelledSavedSurveyCanContinueItsUnvisitedArea() throws Exception {
+        var survey=new Survey(new ScanBounds(0,0,31,0,0,0),"world");
+        WorldReader reader=new WorldReader() {
+            public boolean isChunkLoaded(int x,int z) { return true; }
+            public BlockSample block(int x,int y,int z) { return ScannerTest.block("grass_block"); }
+        };
+        var job=new ScanJob(survey,reader);job.tick(100_000_000,4);job.cancel();
+        assertEquals(4,survey.sampledCells());assertFalse(survey.missing.isEmpty());
+        var store=new SurveyStore(temp,"world");var loaded=store.load(store.save(survey.snapshot()),"world");
+        finish(ScanJob.loaded(loaded));assertFalse(loaded.missing.isEmpty());
+        finish(ScanJob.continueSurvey(loaded,reader,BlockPalette.defaults()));
+        assertEquals(32,loaded.sampledCells());assertTrue(loaded.missing.isEmpty());
+    }
+    @Test void continuationPreservesSurveyAndReadsOnlyNewlyAvailableCells() throws Exception {
+        var available = new java.util.HashSet<Integer>(); available.add(0);
+        AtomicInteger reads = new AtomicInteger();
+        var survey = new Survey(new ScanBounds(-16, 0, 15, 0, 0, 0), "same-world");
+        WorldReader reader = new WorldReader() {
+            public boolean isChunkLoaded(int x, int z) { return available.contains(x); }
+            public BlockSample block(int x, int y, int z) { reads.incrementAndGet(); return ScannerTest.block("black_concrete"); }
+        };
+        var job = new ScanJob(survey, reader); finish(job);
+        assertEquals(32, survey.visited); assertEquals(16, survey.sampledCells());
+        survey.correctRegion(20, Category.PARKING); survey.protectedLand.set(20); survey.roadDirections[20] = 1;
+        long identity = survey.createdAt;
+        var store = new SurveyStore(temp, "same-world");
+        var loaded = store.load(store.save(survey.snapshot()), "same-world");
+        available.clear(); available.add(-1); // Old chunk unloads as the player explores.
+        job = ScanJob.continueSurvey(loaded, reader, BlockPalette.defaults()); finish(job);
+        assertSame(loaded, job.survey); assertEquals(identity, loaded.createdAt);
+        assertEquals(32, reads.get()); assertEquals(32, loaded.sampledCells()); assertTrue(loaded.missing.isEmpty());
+        assertEquals(Category.PARKING, loaded.category(20)); assertTrue(loaded.protectedLand.get(20)); assertEquals(1, loaded.roadDirections[20]);
+    }
+    @Test void unavailableContinuationDoesNotInventCoverageAndAirCountsAsSampled() {
+        var survey = new Survey(new ScanBounds(0,0,31,0,0,0), "world");
+        WorldReader reader = new WorldReader() {
+            public boolean isChunkLoaded(int x,int z) { return x==0; }
+            public BlockSample block(int x,int y,int z) { return BlockSample.AIR; }
+        };
+        finish(new ScanJob(survey,reader)); assertEquals(16,survey.sampledCells());
+        finish(ScanJob.continueSurvey(survey,reader,BlockPalette.defaults()));
+        assertEquals(16,survey.sampledCells()); assertEquals(1,survey.missing.size()); assertEquals(Category.UNKNOWN,survey.category(31));
+    }
     @TempDir Path temp;
     static BlockSample block(String name) { return new BlockSample("minecraft:" + name, false, false, false, false, false); }
     static void finish(ScanJob job) {

@@ -29,7 +29,12 @@ public final class OptimizationPreview {
             double y=after?change.y():survey.heights[i]+1.0;
             byte direction=after?change.direction():survey.roadDirections[i];
             cells.add(new Cell(survey.bounds.x(i)+0.5,y+0.07,survey.bounds.z(i)+0.5,color,direction));
-        }frame=new Frame(List.copyOf(cells));
+        }
+        // A blocked proposal still has a visible location, even when it has no route cells.
+        int location=preview.proposal().location();
+        if(cells.isEmpty() && survey.heights[location]!=Short.MIN_VALUE)
+            cells.add(new Cell(survey.bounds.x(location)+0.5,survey.heights[location]+1.1,survey.bounds.z(location)+0.5,0xFFFFD35A,(byte)0));
+        frame=new Frame(List.copyOf(cells));
     }
     public static void register() {
         LevelRenderEvents.BEFORE_GIZMOS.register(context->{
