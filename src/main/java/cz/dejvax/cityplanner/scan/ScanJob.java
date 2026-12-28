@@ -57,7 +57,8 @@ public final class ScanJob {
             if (!block.air()) {
                 if (topY == Short.MIN_VALUE) { topY = y; top = block; }
                 sign |= palette.signs().contains(block.id())||Classifier.sign(block.id()); farm |= block.crop() || block.id().equals("minecraft:farmland");
-                if (Classifier.construction(block.id())) builtCount++;
+                // Deep foundations, buried ruins and unrelated lower floors do not describe the surface object.
+                if (y>=topY-8 && Classifier.construction(block.id())) builtCount++;
             }
             if (--y < survey.bounds.minY()) {
                 var guess = Classifier.classify(top, sign, builtCount >= 3, farm,palette);

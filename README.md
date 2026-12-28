@@ -1,6 +1,6 @@
-# Dejvax City Planner — 0.4.1 BETA
+# Dejvax City Planner — 0.4.2 BETA
 
-**Complete UI Overhaul · World Scanner + Road Planning + City Optimization**
+**Better World Analysis · World Scanner + Road Planning + City Optimization**
 pro **Minecraft 26.3, Fabric a Java 25**.
 Klientský mod postupně čte dostupný svět, sestavuje barevnou 2D mapu a navrhuje
 základní rozložení města. Výsledky můžeš prohlížet, ručně opravit a uložit.
@@ -10,11 +10,33 @@ Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serv
 
 1. Nainstaluj Minecraft **26.3**, Java **25** a Fabric Loader **0.20.1 nebo novější**.
 2. Do `mods` vlož Fabric API **0.170.0+26.3 nebo novější pro 26.3**.
-3. Přidej `dejvax-city-planner-0.4.1-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
+3. Přidej `dejvax-city-planner-0.4.2-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
    Soubor s příponou `-sources.jar` slouží vývojářům.
 4. Vstup do světa a stiskni **M**. Hlavní mod se instaluje pouze na klienta a otevře přímo hlavní mapu.
 
-## Complete UI Overhaul — nové ve 0.4.1
+## Better World Analysis — nové ve 0.4.2
+
+Analýza upřednostňuje doloženou souvislou geometrii před jednotlivými bloky.
+Značení se spojí s vozovkou; parkoviště vyžaduje kompaktní plochu a opakovaný
+vzor. Budovy potřebují souvislý půdorys i stavební indicie ve výšce. Chodníky
+a úzké příjezdy se posuzují vůči silnicím a budovám. Ploty a jejich známé
+uzavřené pozemky chrání plánovač samostatně od ručních ochran.
+
+Slepé konce stejné silnice se seskupují a chybějící data se neposuzují jako
+volný terén. Běžná travnatá krajina už nevytváří množství malých rozvojových
+ploch ani automatickou poptávku po parkování. Návrhy se řadí podle přínosu pro
+síť, dostupného prostoru, kolizí, terénních úprav a ověřené délky. Zkratky musí
+prokazatelně zkrátit současnou cestu po silničním grafu.
+
+Výsledky projdou skutečným ověřením prostorového návrhu, odstraněním překryvů
+a prahem kvality. Jednoduchá mapa ukáže nejvýše **3 nejlepší doporučení**,
+pokročilý přehled nejvýše **5**. Pokud nic kvalitního nezbude, seznam zůstane
+prázdný. Vysvětlení je dostupné také najetím na doporučení; kliknutí otevře
+stávající prostorový náhled. UI, updater, CZ/EN, starší průzkumy a volitelný
+tablet zůstávají zachované. Nové analýze a jejím omezením se věnuje
+[docs/better-world-analysis.md](docs/better-world-analysis.md).
+
+## Jednoduché rozhraní z 0.4.1
 
 **M** i fyzický tablet otevřou přímo mapu s akcemi **Analyzovat okolí**,
 **Doporučení** a **Moje město**. Nastavení je pod malým ozubeným kolem.
@@ -38,22 +60,22 @@ vrstvy, vlastní oblast, plánování tras A/B, JSON export a další expertní 
 UI i analytické zprávy mají české a anglické lokalizační klíče.
 Updater a uložené průzkumy v1/v2/v3 zůstávají kompatibilní.
 
-Podrobnosti vydání: [0.4.1 BETA](RELEASE_NOTES_0.4.1.md).
+Podrobnosti vydání: [0.4.2 BETA](RELEASE_NOTES_0.4.2.md).
 Skutečné herní screenshoty: [ověření](VERIFICATION.md).
 
 ### Dva režimy instalace
 
 | Režim | Klient | Server | Otevření |
 | --- | --- | --- | --- |
-| Čistě klientské plánování | `dejvax-city-planner-0.4.1-beta.jar` + Fabric API | Bez City Planneru; může být vanilla | Klávesa M. Žádný nový item se neregistruje. |
-| Skutečný tabletový item | Hlavní mod + `dejvax-city-planner-tablet-0.4.1-beta.jar` + Fabric API | Tabletový doplněk + Fabric API | Pravým tlačítkem tabletu nebo M. |
+| Čistě klientské plánování | `dejvax-city-planner-0.4.2-beta.jar` + Fabric API | Bez City Planneru; může být vanilla | Klávesa M. Žádný nový item se neregistruje. |
+| Skutečný tabletový item | Hlavní mod + `dejvax-city-planner-tablet-0.4.2-beta.jar` + Fabric API | Tabletový doplněk + Fabric API | Pravým tlačítkem tabletu nebo M. |
 
 Volitelný doplněk má přesné ID `dejvax_city_planner_tablet`, univerzální prostředí
 a vlastní společnou registraci itemu `dejvax_city_planner_tablet:planning_tablet`.
 Na server neinstaluj hlavní klientský plánovač; potřebuje jen tabletový doplněk.
 Item má původní 32×32 pixelovou texturu, CZ/EN název a vlastní kreativní kategorii
 **Dejvax City Planner**. Není přidaný do vanilla kategorií. V kreativním světě si
-ho vezmi z vlastní kategorie; recept ani povinný příkaz nejsou součástí 0.4.1.
+ho vezmi z vlastní kategorie; recept ani povinný příkaz nejsou součástí 0.4.2.
 
 Doplněk instaluj vždy na klienta i server. Dostupnost skutečného tabletu je
 ověřená deklarovaným síťovým kanálem serveru. Bez něj se tablet nenabízí v jeho
@@ -101,7 +123,7 @@ Kontrola probíhá asynchronně, upozorní nejvýše jednou za relaci a nabídne
 Instalace je vždy ruční; žádné AI služby ani automatické přepisování JARů.
 Podrobnosti v [update checkeru](docs/update-checker.md).
 
-0.4.1 dál čte průzkumy v1/v2/v3 bez migrace. Historie a JSON jsou zvláštní soubory.
+0.4.2 dál čte průzkumy v1/v2/v3 bez migrace. Historie a JSON jsou zvláštní soubory.
 
 ## Vlastní průzkum v pokročilém režimu
 
@@ -265,12 +287,14 @@ do souboru se ukládá průzkum, ruční klasifikace a ochrana pozemků.
 - Slepé konce vycházejí ze ztenčených os vozovek. Konce u okraje nebo chybějících
   dat jsou vedené odděleně. Značky v mapě: červený bod = slepý konec,
   zelené `+` = rozvojová plocha, oranžové `!` = izolovaná zástavba.
-- Rozvojová plocha je nechráněná souvislá plocha typu volný pozemek, nejméně
-  16 buněk a výškový rozsah nejvýše 4 bloky. Zástavba je označena za izolovanou,
-  pokud je nejbližší její buňka více než 16 kroků od rozpoznané sítě v dostupných datech.
-- Automatická doporučení jsou kandidáti, nikoli předem ověřené cesty. Vyber tip
-  pro kontrolu všech podmínek; výsledkem může být i vysvětlení, proč žádná varianta
-  nevyhovuje. Přehled nabízí nejvýše 24 tipů a prodloužení hledá u prvních 64 slepých konců.
+- Rozvojová plocha má celou známou nechráněnou geometrii: 64–4096 buněk,
+  oba rozměry alespoň 8 bloků, výškový rozsah nejvýše 2 bloky a kontakt se silnicí.
+  Nesmí se dotýkat hranice průzkumu nebo neznámých dat. Budově chybí přístup,
+  pokud nemá rozpoznaný chodník či příjezd napojený na známou silniční síť.
+- Silniční přehled nabízí nejvýše 5 prostorově odlišených kandidátů. Optimalizace
+  před zveřejněním ověřuje celý návrh s výchozími ochranami a hodnotí jeho přínos
+  a náklady; jednoduchá mapa ukáže nejvýše 3. Změněná pravidla při ručním plánování
+  mohou vyžadovat nové ověření. Bez kvalitního výsledku se žádný tip nevytvoří.
 - Hledání používá osm směrů a úseky délky 1 nebo 4 buněk. Výšky mezi konci úseku
   se lineárně interpolují, takže lze navrhnout například rampu s převýšením jednoho
   bloku na čtyřech blocích délky (25 %). Mimo vodu je cut/fill omezen na 4 bloky.
@@ -378,7 +402,8 @@ Výsledky jsou geometrické kandidáty podle kvality průzkumu, nikoli dopravní
 prognóza, kompletní stavební projekt nebo důkaz, že byly nalezeny všechny vady.
 Šířka je měřená v osách mapy a diagonální komunikace může být podhodnocená.
 Analýza objížděk vzorkuje nejvýše 64 míst, chodníkové mezery prvních 128 konců
-a přehled ukládá nejvýše osm prostorově odlišených návrhů na typ problému.
+a výběr ověří nejvýše 24 kandidátů. Zveřejní nejvýše 5 kvalitních prostorově
+odlišených výsledků napříč typy, jednoduchá mapa nejvýše 3.
 Hranice mapy a chybějící chunky mohou skrývat skutečné spojení.
 Vchody, patra nad sebou, dopravní intenzity, rozhled a poptávka po parkování
 nejsou součástí tohoto modelu. Po změně města znovu skenuj.

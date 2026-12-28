@@ -443,5 +443,10 @@
   "cityplanner.ui.unchanged_suffix": ". Svět se nemění.",
   "cityplanner.ui.geometry_suffix": ". Jde o geometrický model, nikoli dopravní prognózu.",
   "cityplanner.ui.hide_highlight": "Skrýt zvýraznění",
-  "cityplanner.ui.settings": "Nastavení"
+  "cityplanner.ui.settings": "Nastavení",
+  "cityplanner.analysis.driveway": "Příjezdová cesta",
+  "cityplanner.analysis.no_access": "U souvislé budovy chybí rozpoznaná cesta napojená na známou silniční síť.",
+  "cityplanner.analysis.fence": "Plot / oplocení",
+  "cityplanner.analysis.verified": " Ověřená trasa: ",
+  "cityplanner.analysis.earthwork": " bloků; odhad úprav terénu: "
 }

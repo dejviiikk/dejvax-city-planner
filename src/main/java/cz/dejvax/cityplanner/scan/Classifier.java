@@ -20,6 +20,7 @@ public final class Classifier {
         String id = top.id();
         if (sign) return new Guess(Category.SIGN, 90);
         if (top.air()) return new Guess(Category.EMPTY, 100);
+        if (fence(id)) return new Guess(Category.FENCE, 85);
         Category explicit=palette.explicit(id);if(explicit!=null)return new Guess(explicit,95);
         if (top.water()) return new Guess(Category.WATER, 98);
         if (top.leaves() || top.log()) return new Guess(Category.FOREST, 95);
@@ -29,9 +30,9 @@ public final class Classifier {
         if (ROAD.contains(id) && !built) return new Guess(Category.ROAD, 35);
         if (id.contains("stone") && (id.endsWith("_slab") || id.endsWith("_stairs")) && !built)
             return new Guess(Category.SIDEWALK, 40);
-        if (built) return new Guess(Category.BUILDING, 65);
         if (id.equals("minecraft:grass_block") || id.equals("minecraft:dirt") || id.equals("minecraft:sand") || id.equals("minecraft:gravel"))
             return new Guess(Category.LAND, 40);
+        if (built) return new Guess(Category.BUILDING, 65);
         return new Guess(Category.OTHER, 20);
     }
     public static boolean sign(String id) {
@@ -45,5 +46,12 @@ public final class Classifier {
     }
     public static boolean construction(String id) {
         return id.contains("glass") || id.contains("bricks") || id.endsWith("_planks") || id.endsWith("_door");
+    }
+    public static boolean fence(String id) {
+        return id.endsWith("_fence") || id.endsWith("_fence_gate") || id.endsWith("_wall") || id.equals("minecraft:iron_bars");
+    }
+    public static boolean marking(String id) {
+        return id.equals("minecraft:white_concrete") || id.equals("minecraft:yellow_concrete")
+                || id.contains(":white_marking_") || id.contains(":yellow_marking_");
     }
 }

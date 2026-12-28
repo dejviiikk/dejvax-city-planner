@@ -26,7 +26,9 @@ class CityOptimizationTest {
     }
     @Test void wideningUsesUserMinimumAndReportsProtectedBuildings(){
         var s=flat(30,25);rect(s,4,12,25,12,Category.ROAD);rect(s,12,11,13,11,Category.BUILDING);s.protectedLand.set(11*30+12);
-        var p=find(analyze(s),CityProposal.Problem.NARROW_ROAD);var preview=CityOptimizer.preview(s,p,OptimizationRules.defaults(),PlanningSettings.defaults());
+        assertTrue(analyze(s).proposals().stream().noneMatch(p->p.problem()==CityProposal.Problem.NARROW_ROAD),"A colliding widening is omitted from automatic recommendations");
+        var p=new CityProposal(0,CityProposal.Problem.NARROW_ROAD,CityProposal.Solution.WIDEN,12*30+4,12*30+4,12*30+4,"Manual corridor review",List.of(),java.util.stream.IntStream.rangeClosed(4,25).map(x->12*30+x).boxed().toList(),(byte)0,0,0);
+        var preview=CityOptimizer.preview(s,p,OptimizationRules.defaults(),PlanningSettings.defaults());
         assertEquals(CityProposal.Solution.WIDEN,p.solution());assertFalse(preview.feasible());assertTrue(preview.impact().buildings()>0);assertTrue(preview.impact().protectedCells()>0);
         var loose=new OptimizationRules(1,1.8,32,12,24,8);
         assertTrue(new CityOptimizer(s,loose).analyze().proposals().stream().noneMatch(v->v.problem()==CityProposal.Problem.NARROW_ROAD));
@@ -45,11 +47,10 @@ class CityOptimizationTest {
         rect(s,19,7,19,13,Category.SIDEWALK);
         assertTrue(analyze(s).proposals().stream().noneMatch(v->v.problem()==CityProposal.Problem.ISOLATED_BUILDING));
     }
-    @Test void unusedLotOffersParkingWithoutClaimingMeasuredDemand(){
-        var s=flat(35,30);rect(s,2,3,30,5,Category.ROAD);var p=find(analyze(s),CityProposal.Problem.UNUSED_LAND);
-        assertEquals(CityProposal.Solution.PARKING,p.solution());assertTrue(p.reason().contains("není měřená"));
-        var preview=CityOptimizer.preview(s,p,OptimizationRules.defaults(),PlanningSettings.defaults());
-        assertTrue(preview.impact().cells()>=24);assertTrue(preview.changes().stream().allMatch(c->c.category()==Category.PARKING));
+    @Test void unusedLandDoesNotInventParkingDemand(){
+        var s=flat(35,30);rect(s,2,3,30,5,Category.ROAD);
+        assertTrue(RoadNetwork.analyze(s).plots().isEmpty());
+        assertTrue(analyze(s).proposals().stream().noneMatch(v->v.problem()==CityProposal.Problem.UNUSED_LAND));
         s.protectedLand.set(0,s.bounds.size());assertTrue(analyze(s).proposals().stream().noneMatch(v->v.problem()==CityProposal.Problem.UNUSED_LAND));
     }
     @Test void crowdedTJunctionAndVerticalBrokenTieInAreFound(){

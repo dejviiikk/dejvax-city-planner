@@ -22,7 +22,8 @@ abstract class PlannerBaseScreen extends Screen {
         g.fill(0, 0, width, height, 0xFF0D1520);
         g.fill(0, 0, width, 29, 0xFF172331);
         text(g, title.getString(), 12, 11, width - 95, TEXT);
-        text(g, "0.4.1 BETA", width - 84, 11, 80, ACCENT);
+        text(g, net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("dejvax_city_planner").orElseThrow()
+                .getMetadata().getVersion().getFriendlyString().replace("-beta", " BETA"), width - 84, 11, 80, ACCENT);
         super.extractRenderState(g, mx, my, delta);
     }
     @Override public boolean isPauseScreen() { return false; }

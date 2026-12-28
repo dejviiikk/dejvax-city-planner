@@ -443,5 +443,10 @@
   "cityplanner.ui.unchanged_suffix": ". The world stays unchanged.",
   "cityplanner.ui.geometry_suffix": ". This is a geometric model, not a traffic forecast.",
   "cityplanner.ui.hide_highlight": "Hide highlight",
-  "cityplanner.ui.settings": "Settings"
+  "cityplanner.ui.settings": "Settings",
+  "cityplanner.analysis.driveway": "Driveway",
+  "cityplanner.analysis.no_access": "This continuous building has no recognized access path connected to the surveyed road network.",
+  "cityplanner.analysis.fence": "Fence / enclosure",
+  "cityplanner.analysis.verified": " Checked route: ",
+  "cityplanner.analysis.earthwork": " blocks; estimated earthwork: "
 }

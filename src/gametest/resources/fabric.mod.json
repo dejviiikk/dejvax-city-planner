@@ -5,6 +5,6 @@
   "name": "City Planner client smoke tests",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["cz.dejvax.cityplanner.client.PlannerClientTest","cz.dejvax.cityplanner.client.TabletDedicatedTest"]
+    "fabric-client-gametest": ["cz.dejvax.cityplanner.client.PlannerClientTest","cz.dejvax.cityplanner.client.BetterAnalysisClientTest","cz.dejvax.cityplanner.client.TabletDedicatedTest"]
   }
 }

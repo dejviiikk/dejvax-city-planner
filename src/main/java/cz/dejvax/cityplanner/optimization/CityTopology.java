@@ -15,7 +15,7 @@ final class CityTopology {
         this.s = s; w = s.bounds.width(); d = s.bounds.depth(); n = s.bounds.size();
         roads = new boolean[n]; components = new int[n]; widths = new int[n]; queue = new int[n];
         nearestRoad = new int[n]; access = new int[n]; Arrays.fill(components,-1); Arrays.fill(nearestRoad,-1); Arrays.fill(access,-1);
-        for(int i=0;i<n;i++) roads[i] = RoadNetwork.road(s.category(i)) && known(i);
+        for(int i=0;i<n;i++) roads[i] = RoadNetwork.recognizedRoad(s,i);
         int group=0;
         for(int seed=0;seed<n;seed++) if(roads[seed] && components[seed]<0) {
             cancel(); int head=0,tail=1;queue[0]=seed;components[seed]=group;
@@ -44,7 +44,7 @@ final class CityTopology {
     }
     static void cancel() { if(Thread.currentThread().isInterrupted()) throw new CancellationException(); }
     boolean known(int i) { return s.heights[i]!=Short.MIN_VALUE && s.category(i)!=Category.UNKNOWN && s.category(i)!=Category.EMPTY; }
-    boolean walkable(int i) { var c=s.category(i);return c==Category.ROAD||c==Category.PARKING||c==Category.SIDEWALK; }
+    boolean walkable(int i) { var c=s.category(i);return c==Category.ROAD||c==Category.PARKING||c==Category.SIDEWALK||c==Category.DRIVEWAY; }
     int[] neighbors(int i) {
         int[] out=new int[4];int count=0,x=i%w,z=i/w;
         if(x>0)out[count++]=i-1;if(x+1<w)out[count++]=i+1;if(z>0)out[count++]=i-w;if(z+1<d)out[count++]=i+w;
