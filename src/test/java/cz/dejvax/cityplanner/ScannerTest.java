@@ -104,7 +104,8 @@ class ScannerTest {
         s.categories[2] = s.categories[3] = (byte)Category.ROAD.ordinal(); s.visited = 6;
         s.surface[2] = "minecraft:black_concrete"; s.heights[2] = 4;
         finish(ScanJob.loaded(s));
-        assertEquals(2, s.objects.size()); assertNotEquals(s.regions[2], s.regions[3]);
+        assertTrue(s.objects.isEmpty(),"Single cells remain editable without being counted as objects");
+        assertTrue(s.regions[2]<0);assertTrue(s.regions[3]<0);
         s.correctRegion(2, Category.PARKING); assertEquals(Category.PARKING, s.category(2)); assertEquals(Category.ROAD, s.category(3));
         var store = new SurveyStore(temp, "world"); var saved = store.save(s.snapshot()); var loaded = store.load(saved, "world");
         assertEquals(Category.PARKING, loaded.category(2)); assertEquals(4, loaded.heights[2]);
@@ -138,12 +139,12 @@ class ScannerTest {
         java.util.Arrays.fill(s.categories, (byte)Category.LAND.ordinal());
         finish(ScanJob.loaded(s)); assertEquals(1, s.objects.size()); assertEquals(b.size(), s.objects.getFirst().area());
     }
-    @Test void broadMarkedPavementBecomesParkingCandidate() {
+    @Test void twoMarkingBlocksDoNotProveAParkingLot() {
         var s = new Survey(new ScanBounds(0, 0, 6, 6, 0, 0), "world");
         var job = new ScanJob(s, new WorldReader() {
             public boolean isChunkLoaded(int x, int z) { return true; }
             public BlockSample block(int x, int y, int z) { return ScannerTest.block(x == 3 && (z == 2 || z == 4) ? "white_concrete" : "black_concrete"); }
         });
-        finish(job); assertEquals(Category.PARKING, s.category(3 * 7 + 2));
+        finish(job); assertEquals(Category.ROAD, s.category(3 * 7 + 2));
     }
 }

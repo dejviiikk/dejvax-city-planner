@@ -21,6 +21,7 @@ public final class RoadPlanner {
         s = snapshot; this.settings = settings; w = s.bounds.width(); d = s.bounds.depth();
         blocked = new boolean[s.bounds.size()]; buildingNear = new float[blocked.length];
         int radius = settings.width() / 2;
+        BitSet protectedCells=SiteConstraints.protectedCells(s);
         for (int i = 0; i < blocked.length; i++) {
             if ((i & 511) == 0) RoadNetwork.cancelled();
             int x = i % w, z = i / w;
@@ -28,7 +29,7 @@ public final class RoadPlanner {
                 int nx = x + dx, nz = z + dz;
                 if (nx < 0 || nx >= w || nz < 0 || nz >= d) { blocked[i] = true; continue; }
                 int j = nz * w + nx; Category type = s.category(j);
-                if (s.heights[j] == Short.MIN_VALUE || type == Category.UNKNOWN || type == Category.EMPTY || s.protectedLand.get(j)
+                if (s.heights[j] == Short.MIN_VALUE || type == Category.UNKNOWN || type == Category.EMPTY || protectedCells.get(j)
                         || (settings.avoidBuildings() && type == Category.BUILDING)
                         || (settings.protectForests() && type == Category.FOREST) || (!settings.bridges() && type == Category.WATER)) blocked[i] = true;
             }

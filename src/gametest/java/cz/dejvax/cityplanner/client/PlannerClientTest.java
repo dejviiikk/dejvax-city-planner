@@ -178,9 +178,12 @@ public final class PlannerClientTest implements FabricClientGameTest {
             context.clickScreenButton(Texts.get("cityplanner.legacy.210")+Texts.get("cityplanner.legacy.211"));
             context.takeScreenshot("15-one-way-annotation");context.clickScreenButton(Texts.get("cityplanner.legacy.216"));
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy()&&CityPlannerClient.INSTANCE.optimization.report!=null);
-            context.waitFor(client->client.gui.screen().children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().startsWith(Texts.get("cityplanner.legacy.274"))));
+            // Ranked/deduplicated reports may prefer a direction fix over an overlapping access link.
+            context.runOnClient(client->require(!CityPlannerClient.INSTANCE.optimization.report.proposals().isEmpty(),"Annotated fixture has no verified proposal"));
+            String problemLabel=context.computeOnClient(client->Texts.label(CityPlannerClient.INSTANCE.optimization.report.proposals().getFirst().problem().label));
+            context.waitFor(client->client.gui.screen().children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.Button b&&b.active&&b.getMessage().getString().startsWith(problemLabel)));
             String proposalButton=context.computeOnClient(client->client.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button)
-                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.startsWith(Texts.get("cityplanner.legacy.274"))).findFirst().orElseThrow());
+                    .map(c->((net.minecraft.client.gui.components.Button)c).getMessage().getString()).filter(label->label.startsWith(problemLabel)).findFirst().orElseThrow());
             context.clickScreenButton(proposalButton);context.waitForScreen(ProposalDetailScreen.class);
             context.waitFor(client->!CityPlannerClient.INSTANCE.optimization.busy());
             context.runOnClient(client->{var preview=CityPlannerClient.INSTANCE.optimization.preview;require(preview!=null,"Missing proposal preview: "+CityPlannerClient.INSTANCE.optimization.status);require(preview.feasible(),preview.limitation());require(preview.impact().buildings()==0,"Access proposal touches building");});

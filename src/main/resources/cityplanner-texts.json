@@ -349,5 +349,10 @@
   "cityplanner.legacy.347": "Záměr koliduje s ochranou, zakázaným povrchem nebo hranicí dat. ",
   "cityplanner.legacy.348": "Šířka: lichá 1–15; objížďka: 1.2–10; mezera: 3–64; přístup: 2–64; plocha: 16–4096; křižovatky: 3–32.",
   "cityplanner.legacy.349": "Úsek ",
-  "cityplanner.legacy.350": "oddělených"
+  "cityplanner.legacy.350": "oddělených",
+  "cityplanner.analysis.driveway": "Příjezdová cesta",
+  "cityplanner.analysis.no_access": "U souvislé budovy chybí rozpoznaná cesta napojená na známou silniční síť.",
+  "cityplanner.analysis.fence": "Plot / oplocení",
+  "cityplanner.analysis.verified": " Ověřená trasa: ",
+  "cityplanner.analysis.earthwork": " bloků; odhad úprav terénu: "
 }

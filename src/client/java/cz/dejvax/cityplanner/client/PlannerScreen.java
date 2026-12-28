@@ -86,7 +86,7 @@ public class PlannerScreen extends PlannerBaseScreen {
             button(tr("problem." + proposal.problem().name().toLowerCase(java.util.Locale.ROOT)), side, y, w, () -> {
                 app.optimization.select(proposal); app.optimization.after = true;
                 focusPlace(proposal.location()); minecraft.gui.setScreen(null);
-            });
+            }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(proposal.reason())));
             y += 24;
         }
         lastReport = app.optimization.report;
@@ -178,6 +178,8 @@ public class PlannerScreen extends PlannerBaseScreen {
         return switch (category) {
             case WATER -> 0xFF428FCB;
             case ROAD, PARKING -> 0xFF303A43;
+            case DRIVEWAY -> 0xFF646972;
+            case FENCE -> 0xFFAD8766;
             case BUILDING -> 0xFFEDE5CC;
             case SIDEWALK -> 0xFFB7B6A1;
             case FOREST -> 0xFF39835E;

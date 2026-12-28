@@ -1,5 +1,23 @@
 # Změny
 
+## 0.4.2-beta — Better World Analysis
+
+- Kontext, souvislá geometrie, výška a jistota pro vozovky, značení, budovy,
+  chodníky, příjezdy a parkoviště. Drobné ostrůvky se nepočítají jako objekty.
+- Ploty a uzavřené známé pozemky tvoří odvozenou ochranu oddělenou od ručních poznámek.
+- Parcely vyžadují celou známou plochu, 64–4096 buněk, šířku, rovinnost a kontakt
+  s vozovkou. Automatické návrhy parkovišť bez doložené potřeby se nevytvářejí.
+- Seskupení konců silnic podle komponenty; neznámé pokračování zohledňuje šířku.
+- Řazení návrhů podle přínosu sítě, prostoru, kolizí, terénu a ověřené délky.
+  Zkratky používají změřenou objížďku. Ověření celého řešení, práh kvality,
+  deduplikace skutečných stop, nejvýše 5 výsledků / 3 ve výchozí mapě, možnost žádného výsledku.
+- Vysvětlení doporučení je dostupné i přes tooltip. Beze změny jednoduchého UI,
+  updateru, client-only režimu, volitelného tabletu, CZ/EN a načítání starých průzkumů.
+- Nové syntetické i skutečné klientské regrese pro široké silnice, parkoviště,
+  přechod, les, budovy s příjezdem, oplocení, vodu, svah a neúplnou mapu.
+
+Viz [poznámky vydání](RELEASE_NOTES_0.4.2.md) a [přesná pravidla](docs/better-world-analysis.md).
+
 ## 0.4.1-beta — Complete UI Overhaul
 
 Tablet i klávesa **M** nyní otevírají přímo hlavní mapu. Vyber **Analyzovat okolí**:

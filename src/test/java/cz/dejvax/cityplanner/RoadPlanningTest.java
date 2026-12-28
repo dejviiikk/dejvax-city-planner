@@ -91,7 +91,7 @@ class RoadPlanningTest {
         for(int z=20;z<=22;z++) for(int x=29;x<=45;x++) cell(s,x,z,Category.ROAD);
         var network=RoadNetwork.analyze(s);
         assertEquals(2,network.components().size()); assertEquals(4,network.deadEnds().size());
-        assertTrue(network.boundaryEnds().isEmpty()); assertFalse(network.plots().isEmpty());
+        assertTrue(network.boundaryEnds().isEmpty()); assertTrue(network.plots().isEmpty(),"Open terrain reaching the survey edge is not a verified parcel");
         assertTrue(network.suggestions().stream().anyMatch(c -> c.reason().contains("oddělených")));
     }
     @Test void isolatedBuildingsAndRoadAtSurveyBoundaryAreReportedSeparately() {

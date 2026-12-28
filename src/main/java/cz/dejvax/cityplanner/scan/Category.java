@@ -14,7 +14,10 @@ public enum Category {
     VALLEY("cityplanner.legacy.264", 0xFF698F93),
     LAND("cityplanner.legacy.265", 0xFF85B69A),
     SIGN("cityplanner.legacy.266", 0xFFF57978),
-    OTHER("cityplanner.legacy.267", 0xFF777D85);
+    OTHER("cityplanner.legacy.267", 0xFF777D85),
+    // Append only: survey v1/v2/v3 store category ordinals.
+    DRIVEWAY("cityplanner.analysis.driveway", 0xFF8A8992),
+    FENCE("cityplanner.analysis.fence", 0xFFAD8766);
 
     public final String label;
     public final int color;

@@ -1,4 +1,26 @@
-# Architektura 0.4.1 BETA
+# Architektura 0.4.2 BETA
+
+## Better World Analysis
+
+`Classifier` vytváří materiálové hypotézy. Kooperativní `ContextAnalyzer` používá
+neměnné lokální důkazy a následné samostatné průchody pro úzké příjezdy,
+opakované parkovací značení a geometrii komponent. `RegionAnalyzer` potlačuje
+počet malých objektů bez mazání nasnímaných buněk a ručních oprav.
+
+`SiteConstraints` odvozuje masku oplocení a známých uzavřených parcel v O(plocha).
+Ruční `protectedLand` zůstává samostatné; odvozenou masku sdílejí síť, plánovač,
+ověření náhledu i metriky kolizí. Vstupem je výhradně snapshot průzkumu.
+Nové kategorie se přidávají na konec enumu, aby se neposunuly identifikátory v1–v3.
+
+`RoadNetwork` bere jen dostatečně podložené vozovky, seskupuje konce stejné
+komponenty prostorovými buckety a vyžaduje celou známou geometrii parcel.
+`RecommendationQuality` provádí konzervativní prostorový předvýběr.
+`CityOptimizer` hodnotí přínos pro síť, délku a náklady; nejvýše 24 kandidátům
+ověří skutečný prostorový návrh, odstraní kolize, slabé výsledky i překryvy a
+zveřejní nejvýše 5 tipů. Jednoduchá mapa zachovává limit 3. Zkratky vyžadují
+změřenou délku po stávajícím grafu. Volný pozemek sám nevytváří návrh parkoviště.
+
+Přesné prahy a limity jsou v [pravidlech analýzy](docs/better-world-analysis.md).
 
 ## Jednoduchá mapa a pokračování průzkumu
 

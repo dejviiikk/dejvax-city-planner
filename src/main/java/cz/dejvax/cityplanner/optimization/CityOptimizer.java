@@ -13,24 +13,86 @@ public final class CityOptimizer {
     private final Survey s;
     private final OptimizationRules rules;
     private final CityTopology t;
+    private final BitSet protectedCells;
+    private final int[] componentSizes;
     private final List<CityProposal> proposals=new ArrayList<>();
     private final EnumMap<CityProposal.Problem,Integer> counts=new EnumMap<>(CityProposal.Problem.class);
-    public CityOptimizer(Survey snapshot,OptimizationRules rules) {s=snapshot;this.rules=rules;t=new CityTopology(s);}
+    public CityOptimizer(Survey snapshot,OptimizationRules rules) {
+        s=snapshot;this.rules=rules;t=new CityTopology(s);protectedCells=SiteConstraints.protectedCells(s);
+        componentSizes=new int[t.n];for(int c:t.components)if(c>=0)componentSizes[c]++;
+    }
     public Report analyze() {
         RoadNetwork network=RoadNetwork.analyze(s);
         for(var link:network.suggestions())if(link.reason().contains(Texts.get("cityplanner.legacy.350"))&&link.distance()<=rules.maximumConnectionGap())
             add(CityProposal.Problem.MISSING_LINK,CityProposal.Solution.CONNECTOR,link.from(),link.from(),link.to(),
                     Texts.get("cityplanner.legacy.303"),List.of(Texts.get("cityplanner.legacy.304"),Texts.get("cityplanner.legacy.305")),List.of(),(byte)0,Double.POSITIVE_INFINITY,link.distance());
-        narrow();junctions();sidewalks();buildings();plots(network);detours(network);oneWays();
+        narrow();junctions();sidewalks();buildings();detours(network);oneWays();
+        // A vacant parcel is evidence of available land, not evidence that more parking is needed.
+        // Validate the full geometry of a bounded set before exposing recommendations in either UI.
+        proposals.sort(Comparator.comparingDouble(this::score).reversed().thenComparingInt(CityProposal::location));
+        record Assessed(CityProposal proposal,double quality,Set<Integer> cells) {}
+        List<Assessed> assessed=new ArrayList<>();int checked=0;
+        for(var proposal:proposals) {
+            CityTopology.cancel();if(++checked>24)break;
+            var preview=preview(s,proposal,rules,PlanningSettings.defaults());
+            if(!preview.feasible()||preview.changes().isEmpty())continue;
+            if(Double.isFinite(proposal.beforeDistance())&&proposal.beforeDistance()>0&&proposal.solution().routed()
+                    &&proposal.beforeDistance()-preview.afterDistance()<8)continue;
+            String reason=proposal.reason();
+            if(proposal.solution().routed())reason+=Texts.get("cityplanner.analysis.verified")+Math.round(preview.afterDistance())
+                    +Texts.get("cityplanner.analysis.earthwork")+Math.round(preview.impact().earthwork())+".";
+            var explained=new CityProposal(proposal.id(),proposal.problem(),proposal.solution(),proposal.location(),proposal.from(),proposal.to(),
+                    reason,proposal.changes(),proposal.area(),proposal.beforeDirection(),proposal.beforeDistance(),proposal.directDistance());
+            Set<Integer> cells=new HashSet<>();for(var change:preview.changes())cells.add(change.index());
+            double quality=score(proposal)-(proposal.solution().routed()?preview.afterDistance()*.3:0)
+                    -preview.impact().earthwork()*.1-preview.impact().changedSurface()*.02;
+            if(quality>=25)assessed.add(new Assessed(explained,quality,cells));
+        }
+        assessed.sort(Comparator.comparingDouble(Assessed::quality).reversed().thenComparingInt(a->a.proposal().location()));
+        List<CityProposal> selected=new ArrayList<>();List<Set<Integer>> selectedCells=new ArrayList<>();
+        for(var a:assessed){
+            if(selected.stream().anyMatch(p->overlaps(p,a.proposal())))continue;
+            if(selectedCells.stream().anyMatch(c->a.cells().stream().filter(c::contains).count()>Math.min(c.size(),a.cells().size())*.25))continue;
+            selected.add(a.proposal());selectedCells.add(a.cells());if(selected.size()==5)break;
+        }
         int annotations=0;for(byte b:s.roadDirections)if(b!=0)annotations++;
-        return new Report(proposals,network.components().size(),annotations,
+        return new Report(selected,network.components().size(),annotations,
                 Texts.get("cityplanner.legacy.302"));
     }
     private void add(CityProposal.Problem problem,CityProposal.Solution solution,int location,int from,int to,String reason,List<String> changes,List<Integer> area,byte direction,double before,double direct) {
         if(counts.getOrDefault(problem,0)>=8)return;
+        if(solution.routed()&&!Double.isFinite(RecommendationQuality.corridor(s,protectedCells,from,to,
+                solution==CityProposal.Solution.SIDEWALK||solution==CityProposal.Solution.ACCESS?0:rules.minimumRoadWidth()/2)))return;
         for(var prior:proposals)if(prior.problem()==problem&&t.gap(prior.location(),location)<4)return;
         counts.merge(problem,1,Integer::sum);
         proposals.add(new CityProposal(proposals.size(),problem,solution,location,from,to,reason,changes,area,direction,before,direct));
+    }
+    private boolean overlaps(CityProposal a,CityProposal b) {
+        if(t.gap(a.location(),b.location())<8)return true;
+        if(a.solution().routed()&&b.solution().routed())return RecommendationQuality.overlaps(s,a.from(),a.to(),b.from(),b.to());
+        if(!a.area().isEmpty()&&!b.area().isEmpty()){
+            Set<Integer> cells=new HashSet<>(a.area());long overlap=b.area().stream().filter(cells::contains).count();
+            return overlap>Math.min(a.area().size(),b.area().size())*.25;
+        }
+        return false;
+    }
+    private double score(CityProposal p) {
+        double benefit=switch(p.problem()) {
+            case MISSING_LINK -> 80;
+            case DETOUR,POOR_CONNECTION -> 45+(Double.isFinite(p.beforeDistance())?Math.min(100,p.beforeDistance()-p.directDistance()):10);
+            case ISOLATED_BUILDING -> 55;
+            case JUNCTION -> 70;
+            case NARROW_ROAD -> 15+Math.min(30,p.area().size());
+            case SIDEWALK_GAP -> 30;
+            case ONE_WAY -> 85;
+            case UNUSED_LAND -> 0;
+        };
+        if(p.problem()==CityProposal.Problem.MISSING_LINK){
+            int a=t.components[p.from()],b=t.components[p.to()],small=a>=0&&b>=0?Math.min(componentSizes[a],componentSizes[b]):0;
+            benefit+=Math.log1p(small)*8;
+        }
+        if(p.solution().routed())benefit+=RecommendationQuality.corridor(s,protectedCells,p.from(),p.to(),0);
+        return benefit;
     }
     private void narrow() {
         boolean[] seen=new boolean[t.n];
@@ -41,6 +103,7 @@ public final class CityOptimizer {
                 int i=t.queue[head++];area.add(i);width=Math.min(width,t.widths[i]);
                 for(int j:t.adjacent8(i))if(t.skeleton[j]&&!seen[j]&&t.widths[j]<rules.minimumRoadWidth()&&!t.boundary(j)) {seen[j]=true;t.queue[tail++]=j;}
             }
+            if(area.size()<8)continue;
             add(CityProposal.Problem.NARROW_ROAD,CityProposal.Solution.WIDEN,seed,seed,seed,
                     Texts.get("cityplanner.legacy.328")+width+Texts.get("cityplanner.legacy.329")+rules.minimumRoadWidth()+Texts.get("cityplanner.legacy.330"),
                     List.of(Texts.get("cityplanner.legacy.331")+rules.minimumRoadWidth()+Texts.get("cityplanner.legacy.332"),Texts.get("cityplanner.legacy.333")),area,(byte)0,0,0);
@@ -95,33 +158,17 @@ public final class CityOptimizer {
                 int i=t.queue[head++];if((head&1023)==0)CityTopology.cancel();
                 for(int j:t.neighbors(i)) {
                     if(s.category(j)==Category.BUILDING) {if(!seen[j]){seen[j]=true;t.queue[tail++]=j;}}
-                    else {if(t.access[j]>=0&&t.access[j]<=rules.accessDistance())accessible=true;if(t.known(j))boundary.add(j);}
+                    else {if(t.access[j]>=0)accessible=true;if(t.known(j))boundary.add(j);}
                 }
             }
-            if(accessible)continue;
+            if(accessible||tail<9||boundary.stream().anyMatch(t::boundary))continue;
             int approach=-1,road=-1;double best=Double.POSITIVE_INFINITY;
             for(int i:boundary) {int nearest=t.nearest(i,j->t.roads[j],rules.maximumConnectionGap());
                 if(nearest>=0&&t.gap(i,nearest)<best){approach=i;road=nearest;best=t.gap(i,nearest);}
             }
             add(CityProposal.Problem.ISOLATED_BUILDING,CityProposal.Solution.ACCESS,seed,road,approach,
-                    Texts.get("cityplanner.legacy.319")+rules.accessDistance()+Texts.get("cityplanner.legacy.320"),
+                    Texts.get("cityplanner.analysis.no_access"),
                     List.of(Texts.get("cityplanner.legacy.321"),Texts.get("cityplanner.legacy.322")),List.of(),(byte)0,Double.POSITIVE_INFINITY,best);
-        }
-    }
-    private void plots(RoadNetwork network) {
-        for(var plot:network.plots())if(plot.area()>=rules.minimumParkingArea()) {
-            if(counts.getOrDefault(CityProposal.Problem.UNUSED_LAND,0)>=8)return;
-            int size=(int)Math.ceil(Math.sqrt(rules.minimumParkingArea()));int center=plot.representative(),left=center%t.w-size/2,top=center/t.w-size/2;
-            List<Integer> area=new ArrayList<>();
-            for(int dz=0;dz<size;dz++)for(int dx=0;dx<size;dx++) {
-                int x=left+dx,z=top+dz;if(x<0||x>=t.w||z<0||z>=t.d)continue;
-                int i=z*t.w+x;if(s.category(i)==Category.LAND&&t.known(i))area.add(i);
-            }
-            if(area.size()<rules.minimumParkingArea())continue;
-            int parking=t.nearest(center,j->s.category(j)==Category.PARKING,24);
-            if(parking<0)add(CityProposal.Problem.UNUSED_LAND,CityProposal.Solution.PARKING,center,center,center,
-                    Texts.get("cityplanner.legacy.323")+plot.area()+Texts.get("cityplanner.legacy.324"),
-                    List.of(Texts.get("cityplanner.legacy.325")+area.size()+Texts.get("cityplanner.legacy.326"),Texts.get("cityplanner.legacy.327")),area,(byte)0,0,0);
         }
     }
     private void detours(RoadNetwork network) {
@@ -164,6 +211,7 @@ public final class CityOptimizer {
     }
     public static CityProposal.Preview preview(Survey survey,CityProposal proposal,OptimizationRules rules,PlanningSettings settings) {
         CityTopology.cancel();Map<Integer,CityProposal.Change> changes=new LinkedHashMap<>();String limitation="";double after=0;Set<Long> outsideCells=new HashSet<>();
+        BitSet protectedCells=SiteConstraints.protectedCells(survey);
         if(proposal.solution().routed()) {
             if(proposal.from()<0||proposal.to()<0)return impact(survey,proposal,changes,Texts.get("cityplanner.legacy.342"),false,0,0);
             int width=proposal.solution()==CityProposal.Solution.SIDEWALK||proposal.solution()==CityProposal.Solution.ACCESS?1:rules.minimumRoadWidth();
@@ -202,7 +250,7 @@ public final class CityOptimizer {
         boolean feasible=true;
         for(var change:changes.values()) {
             int i=change.index();var c=survey.category(i);
-            if(survey.protectedLand.get(i)||c==Category.UNKNOWN||c==Category.EMPTY||survey.heights[i]==Short.MIN_VALUE
+            if(protectedCells.get(i)||c==Category.UNKNOWN||c==Category.EMPTY||survey.heights[i]==Short.MIN_VALUE
                     ||(settings.avoidBuildings()&&c==Category.BUILDING)||(settings.protectForests()&&c==Category.FOREST)
                     ||(!settings.bridges()&&c==Category.WATER))feasible=false;
         }
@@ -212,10 +260,11 @@ public final class CityOptimizer {
     }
     private static CityProposal.Preview impact(Survey s,CityProposal p,Map<Integer,CityProposal.Change> changes,String limitation,boolean feasible,double after,int outside) {
         int changed=0,buildings=0,forest=0,water=0,protectedCells=0,unknown=0;double earth=0;
+        BitSet protections=SiteConstraints.protectedCells(s);
         for(var c:changes.values()) {
             var before=s.category(c.index());if(before!=c.category()||s.roadDirections[c.index()]!=c.direction())changed++;
             if(before==Category.BUILDING)buildings++;if(before==Category.FOREST)forest++;if(before==Category.WATER)water++;
-            if(s.protectedLand.get(c.index()))protectedCells++;
+            if(protections.get(c.index()))protectedCells++;
             if(s.heights[c.index()]==Short.MIN_VALUE||before==Category.UNKNOWN||before==Category.EMPTY)unknown++;
             else if(p.solution()!=CityProposal.Solution.REVERSE_ONE_WAY)earth+=Math.abs(s.heights[c.index()]+1-c.y());
         }
