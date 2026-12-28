@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.storage;
 
+import cz.dejvax.cityplanner.Texts;
+
 import com.google.gson.*;
 import cz.dejvax.cityplanner.scan.Survey;
 import cz.dejvax.cityplanner.planning.*;
@@ -28,7 +30,7 @@ public final class PlanArchive {
     }
     public Path approveRoad(Survey survey,RoadPlan plan,int variant,List<Integer> waypoints,String material)throws IOException{
         if(variant<0||variant>=plan.variants().size()||!plan.variants().get(variant).found())throw new IOException("Select a feasible variant");
-        validateMaterial(material);var selected=plan.variants().get(variant);var doc=base(survey,"road",selected.objective().label);
+        validateMaterial(material);var selected=plan.variants().get(variant);var doc=base(survey,"road",Texts.label(selected.objective().label));
         if(selected.points().size()<2||selected.points().size()>262144)throw new IOException("Route must contain 2–262144 points");
         doc.addProperty("width",plan.settings().width());doc.addProperty("heightReference","block-top-y");doc.addProperty("objective",selected.objective().name());
         JsonArray route=new JsonArray();for(var p:selected.points())route.add(point(p.x(),p.y(),p.z()));doc.add("route",route);
@@ -39,7 +41,7 @@ public final class PlanArchive {
     }
     public Path approveProposal(Survey survey,CityProposal.Preview preview)throws IOException{
         if(!preview.feasible()||preview.changes().isEmpty())throw new IOException("Proposal does not satisfy the configured constraints");
-        var doc=base(survey,"reconstruction",preview.proposal().solution().label);doc.addProperty("reason",preview.proposal().reason());doc.addProperty("width",1);
+        var doc=base(survey,"reconstruction",Texts.label(preview.proposal().solution().label));doc.addProperty("reason",preview.proposal().reason());doc.addProperty("width",1);
         doc.addProperty("heightReference","block-top-y");JsonArray cells=new JsonArray();
         for(var c:preview.changes()){JsonObject cell=point(survey.bounds.x(c.index()),c.y(),survey.bounds.z(c.index()));cell.addProperty("beforeCategory",survey.category(c.index()).name());cell.addProperty("afterCategory",c.category().name());cell.addProperty("beforeDirection",survey.roadDirections[c.index()]);cell.addProperty("afterDirection",c.direction());cells.add(cell);}doc.add("changes",cells);
         doc.addProperty("limitation",preview.limitation());return save(doc);

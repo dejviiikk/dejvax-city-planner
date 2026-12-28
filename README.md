@@ -1,6 +1,6 @@
-# Dejvax City Planner — 0.4.0 BETA
+# Dejvax City Planner — 0.4.1 BETA
 
-**Interactive City Planning Tablet + World Scanner + Road Planning + City Optimization**
+**Complete UI Overhaul · World Scanner + Road Planning + City Optimization**
 pro **Minecraft 26.3, Fabric a Java 25**.
 Klientský mod postupně čte dostupný svět, sestavuje barevnou 2D mapu a navrhuje
 základní rozložení města. Výsledky můžeš prohlížet, ručně opravit a uložit.
@@ -10,31 +10,50 @@ Produkční kód nemění bloky, negeneruje chunky ani neposílá příkazy serv
 
 1. Nainstaluj Minecraft **26.3**, Java **25** a Fabric Loader **0.20.1 nebo novější**.
 2. Do `mods` vlož Fabric API **0.170.0+26.3 nebo novější pro 26.3**.
-3. Přidej `dejvax-city-planner-0.4.0-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
+3. Přidej `dejvax-city-planner-0.4.1-beta.jar` z `build/libs` a odeber starší JAR City Planneru.
    Soubor s příponou `-sources.jar` slouží vývojářům.
-4. Vstup do světa a stiskni **M**. Hlavní mod se instaluje pouze na klienta a otevře tabletové menu.
+4. Vstup do světa a stiskni **M**. Hlavní mod se instaluje pouze na klienta a otevře přímo hlavní mapu.
 
-## Interactive City Planning Tablet — nové ve 0.4.0
+## Complete UI Overhaul — nové ve 0.4.1
 
-**M** otevře jedno hlavní menu s novým průzkumem, uloženými průzkumy, mapou,
-návrhy silnic, rekonstrukcemi, historií schválených návrhů, paletami a aktualizacemi.
-Tlačítko **Tablet / hlavní menu** je také v mapě. Žádné commandy nejsou potřeba.
-Tabletové menu a update checker mají CZ/EN lokalizaci; starší analytické obrazovky
-si ponechávají dosavadní české popisky.
+**M** i fyzický tablet otevřou přímo mapu s akcemi **Analyzovat okolí**,
+**Doporučení** a **Moje město**. Nastavení je pod malým ozubeným kolem.
+Výchozí průzkum má **512 × 512 bloků kolem hráče**, bez označování bodů.
+Po skenování se výsledky a nejvýše tři doporučení připraví automaticky.
+Kliknutí na doporučení zvýrazní návrh přímo ve světě a vrátí tě do hry.
+
+Mapa používá zelený terén, modrou vodu, tmavé silnice a světlé budovy.
+Ukazuje legendu a polohu hráče; kolečko přibližuje, tažení posouvá a pravé
+tlačítko obnoví celou oblast. Souřadnice, chunky, malé rozvojové plochy
+ani interní značky se ve výchozím režimu nezobrazují.
+
+**Pokrytí** znamená skutečně přečtenou plochu. Dokončená kontrola oblasti
+neznamená 100% pokrytí: klient nemůže číst nenačtené serverové chunky.
+Pokračuj v průzkumu světa; nové dostupné chunky se automaticky doplní do
+stejného průzkumu. Můžeš také použít **Pokračovat ve skenu**. Ruční opravy
+a původní nasnímaná data zůstávají zachované, i když se původní chunky odpojí.
+
+Pod **ozubené kolo → Pokročilý režim** najdeš dosavadní editor a technické
+vrstvy, vlastní oblast, plánování tras A/B, JSON export a další expertní funkce.
+UI i analytické zprávy mají české a anglické lokalizační klíče.
+Updater a uložené průzkumy v1/v2/v3 zůstávají kompatibilní.
+
+Podrobnosti vydání: [0.4.1 BETA](RELEASE_NOTES_0.4.1.md).
+Skutečné herní screenshoty: [ověření](VERIFICATION.md).
 
 ### Dva režimy instalace
 
 | Režim | Klient | Server | Otevření |
 | --- | --- | --- | --- |
-| Čistě klientské plánování | `dejvax-city-planner-0.4.0-beta.jar` + Fabric API | Bez City Planneru; může být vanilla | Klávesa M. Žádný nový item se neregistruje. |
-| Skutečný tabletový item | Hlavní mod + `dejvax-city-planner-tablet-0.4.0-beta.jar` + Fabric API | Tabletový doplněk + Fabric API | Pravým tlačítkem tabletu nebo M. |
+| Čistě klientské plánování | `dejvax-city-planner-0.4.1-beta.jar` + Fabric API | Bez City Planneru; může být vanilla | Klávesa M. Žádný nový item se neregistruje. |
+| Skutečný tabletový item | Hlavní mod + `dejvax-city-planner-tablet-0.4.1-beta.jar` + Fabric API | Tabletový doplněk + Fabric API | Pravým tlačítkem tabletu nebo M. |
 
 Volitelný doplněk má přesné ID `dejvax_city_planner_tablet`, univerzální prostředí
 a vlastní společnou registraci itemu `dejvax_city_planner_tablet:planning_tablet`.
 Na server neinstaluj hlavní klientský plánovač; potřebuje jen tabletový doplněk.
 Item má původní 32×32 pixelovou texturu, CZ/EN název a vlastní kreativní kategorii
 **Dejvax City Planner**. Není přidaný do vanilla kategorií. V kreativním světě si
-ho vezmi z vlastní kategorie; recept ani povinný příkaz nejsou součástí 0.4.0.
+ho vezmi z vlastní kategorie; recept ani povinný příkaz nejsou součástí 0.4.1.
 
 Doplněk instaluj vždy na klienta i server. Dostupnost skutečného tabletu je
 ověřená deklarovaným síťovým kanálem serveru. Bez něj se tablet nenabízí v jeho
@@ -82,11 +101,12 @@ Kontrola probíhá asynchronně, upozorní nejvýše jednou za relaci a nabídne
 Instalace je vždy ruční; žádné AI služby ani automatické přepisování JARů.
 Podrobnosti v [update checkeru](docs/update-checker.md).
 
-0.4.0 dál čte průzkumy v1/v2/v3 bez migrace. Historie a JSON jsou zvláštní soubory.
+0.4.1 dál čte průzkumy v1/v2/v3 bez migrace. Historie a JSON jsou zvláštní soubory.
 
-## První průzkum
+## Vlastní průzkum v pokročilém režimu
 
-- **M** otevře tablet; zvol **Interaktivní mapa**. Klávesy lze změnit v nastavení ovládání.
+- **M → ozubené kolo → Pokročilý režim** otevře technický editor.
+  Pro běžný průzkum stačí **M → Analyzovat okolí**. Klávesy lze změnit v nastavení ovládání.
 - **[** nastaví první roh oblasti, **]** druhý. Použije se zaměřený blok;
   když na blok nemíříš, použije se pozice hráče. Výškový rozsah se zadává samostatně.
 - V **Nový sken** zvol režim **dva body**, nebo **rozměry** od prvního rohu směrem +X/+Z.
@@ -101,10 +121,11 @@ regionové soubory světa a nevyžaduje načtení vzdálených chunků. Na serve
 přístup pouze k datům, která server klientovi poslal. Šachovnice označuje chybějící
 data; není důkazem, že chunk ještě nikdy nebyl vygenerovaný.
 Tlačítko **Chunky** zobrazí jejich souřadnice a umožní **export CSV**.
-Pro doplnění chybějící oblasti ji navštiv a spusť nový průzkum. Alfa zatím
-neslučuje několik průzkumů do jedné mapy.
+Pro doplnění chybějící oblasti ji navštiv: nově dostupné chunky se automaticky
+doplní do stejného průzkumu. Jednoduchá mapa také nabízí pokračování skenu.
+Samostatné průzkumy různých oblastí se vzájemně neslučují.
 
-## Mapa a opravy
+## Mapa a opravy v pokročilém režimu
 
 - Kolečko přibližuje kolem kurzoru, tažení levým tlačítkem posouvá mapu.
 - Kliknutí vybere bod a zvýrazní hranice jeho objektu. Pravé tlačítko obnoví celou mapu.
@@ -116,7 +137,8 @@ neslučuje několik průzkumů do jedné mapy.
   a obnovení všech automatických odhadů. Úprava mění pouze mapu.
 - **Uložit** uloží dokončený nebo ukončený průzkum včetně oprav.
   **Uložené** umožňuje načíst dřívější průzkum aktuálního světa a dimenze.
-  Před odchodem ze světa průzkum ulož; automatické ukládání ani obnovení rozepsaného skenu není v alfě.
+  Před odchodem ze světa průzkum ulož; automatické ukládání není zapnuté.
+  Načtený částečný průzkum lze doplňovat při dalším průzkumu oblasti.
 
 Data jsou v `<herní složka>/dejvax-city-planner/surveys/<identifikátor>/`.
 Identifikátor odděluje lokální světy podle umístění save, servery podle adresy

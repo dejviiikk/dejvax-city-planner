@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.optimization;
 
+import cz.dejvax.cityplanner.Texts;
+
 import cz.dejvax.cityplanner.scan.*;
 import cz.dejvax.cityplanner.planning.*;
 import java.util.*;
@@ -16,13 +18,13 @@ public final class CityOptimizer {
     public CityOptimizer(Survey snapshot,OptimizationRules rules) {s=snapshot;this.rules=rules;t=new CityTopology(s);}
     public Report analyze() {
         RoadNetwork network=RoadNetwork.analyze(s);
-        for(var link:network.suggestions())if(link.reason().contains("oddělených")&&link.distance()<=rules.maximumConnectionGap())
+        for(var link:network.suggestions())if(link.reason().contains(Texts.get("cityplanner.legacy.350"))&&link.distance()<=rules.maximumConnectionGap())
             add(CityProposal.Problem.MISSING_LINK,CityProposal.Solution.CONNECTOR,link.from(),link.from(),link.to(),
-                    "Dvě rozpoznané silniční komponenty nemají spojení v nasnímané oblasti.",List.of("Prověřit novou spojovací ulici o šířce podle pravidel.","Napojit oba konce na stávající vozovku."),List.of(),(byte)0,Double.POSITIVE_INFINITY,link.distance());
+                    Texts.get("cityplanner.legacy.303"),List.of(Texts.get("cityplanner.legacy.304"),Texts.get("cityplanner.legacy.305")),List.of(),(byte)0,Double.POSITIVE_INFINITY,link.distance());
         narrow();junctions();sidewalks();buildings();plots(network);detours(network);oneWays();
         int annotations=0;for(byte b:s.roadDirections)if(b!=0)annotations++;
         return new Report(proposals,network.components().size(),annotations,
-                "Geometrická analýza nasnímaného povrchu. Nejvýše 8 nálezů na typ; objížďky se vzorkují. Směry jen z ručního označení.");
+                Texts.get("cityplanner.legacy.302"));
     }
     private void add(CityProposal.Problem problem,CityProposal.Solution solution,int location,int from,int to,String reason,List<String> changes,List<Integer> area,byte direction,double before,double direct) {
         if(counts.getOrDefault(problem,0)>=8)return;
@@ -40,8 +42,8 @@ public final class CityOptimizer {
                 for(int j:t.adjacent8(i))if(t.skeleton[j]&&!seen[j]&&t.widths[j]<rules.minimumRoadWidth()&&!t.boundary(j)) {seen[j]=true;t.queue[tail++]=j;}
             }
             add(CityProposal.Problem.NARROW_ROAD,CityProposal.Solution.WIDEN,seed,seed,seed,
-                    "Odhad příčné šířky je "+width+" bloků, pravidlo vyžaduje "+rules.minimumRoadWidth()+". Měření je v osách mapy.",
-                    List.of("Rozšířit koridor kolem stávající osy na "+rules.minimumRoadWidth()+" bloků.","Prověřit okraje komunikace a přesun značení."),area,(byte)0,0,0);
+                    Texts.get("cityplanner.legacy.328")+width+Texts.get("cityplanner.legacy.329")+rules.minimumRoadWidth()+Texts.get("cityplanner.legacy.330"),
+                    List.of(Texts.get("cityplanner.legacy.331")+rules.minimumRoadWidth()+Texts.get("cityplanner.legacy.332"),Texts.get("cityplanner.legacy.333")),area,(byte)0,0,0);
         }
     }
     private void junctions() {
@@ -57,15 +59,15 @@ public final class CityOptimizer {
             int approachWidth=t.widths[i];for(int j:t.adjacent8(i))if(t.skeleton[j])approachWidth=Math.min(approachWidth,t.widths[j]);
             if(close||approachWidth<rules.minimumRoadWidth()) {
                 add(CityProposal.Problem.JUNCTION,CityProposal.Solution.JUNCTION,i,i,i,
-                        close?"Dvě větvení jsou blíže než "+rules.junctionSpacing()+" bloků; krátký úsek může vést ke konfliktním napojením.":"Větvení má omezený prostor vůči požadované šířce. Dopravní vhodnost je potřeba ověřit.",
-                        List.of("Sjednotit a rozšířit prostor napojení.","Ruční posouzení přednosti, rozhledu a přechodů; geometrie není dopravní simulace."),List.of(i),(byte)0,0,0);
+                        close?Texts.get("cityplanner.legacy.334")+rules.junctionSpacing()+Texts.get("cityplanner.legacy.335"):Texts.get("cityplanner.legacy.336"),
+                        List.of(Texts.get("cityplanner.legacy.337"),Texts.get("cityplanner.legacy.338")),List.of(i),(byte)0,0,0);
             }
         }
         // Adjacent road surfaces separated vertically are a disconnected physical tie-in, not a valid junction.
         for(int i=0;i<t.n;i++)if(t.roads[i])for(int j:t.neighbors(i))if(j>i&&t.roads[j]&&Math.abs(s.heights[i]-s.heights[j])>1)
             add(CityProposal.Problem.POOR_CONNECTION,CityProposal.Solution.JUNCTION,i,i,j,
-                    "Sousední vozovky se výškově liší o "+Math.abs(s.heights[i]-s.heights[j])+" bloků a nejsou souvislou sjízdnou plochou.",
-                    List.of("Prověřit vyrovnání napojení a potřebnou délku rampy.","Náhled prostoru přestavby nenahrazuje projekt rampy."),List.of(i,j),(byte)0,0,t.gap(i,j));
+                    Texts.get("cityplanner.legacy.307")+Math.abs(s.heights[i]-s.heights[j])+Texts.get("cityplanner.legacy.308"),
+                    List.of(Texts.get("cityplanner.legacy.309"),Texts.get("cityplanner.legacy.310")),List.of(i,j),(byte)0,0,t.gap(i,j));
     }
     private void sidewalks() {
         int[] component=new int[t.n];Arrays.fill(component,-1);List<Integer> ends=new ArrayList<>();int group=0;
@@ -80,8 +82,8 @@ public final class CityOptimizer {
         int checked=0;for(int end:ends) {
             if(++checked>128)break;int join=t.nearest(end,j->component[j]>=0&&component[j]!=component[end],Math.min(16,rules.maximumConnectionGap()));
             if(join>=0)add(CityProposal.Problem.SIDEWALK_GAP,CityProposal.Solution.SIDEWALK,end,end,join,
-                    "Dva rozpoznané chodníky nejsou propojené; nejbližší mezera je "+Math.round(t.gap(end,join))+" bloků.",
-                    List.of("Doplnit pěší propojení šířky 1 bloku.","Křížení vozovky ručně posoudit a vyznačit přechod."),List.of(),(byte)0,Double.POSITIVE_INFINITY,t.gap(end,join));
+                    Texts.get("cityplanner.legacy.316")+Math.round(t.gap(end,join))+Texts.get("cityplanner.legacy.332"),
+                    List.of(Texts.get("cityplanner.legacy.317"),Texts.get("cityplanner.legacy.318")),List.of(),(byte)0,Double.POSITIVE_INFINITY,t.gap(end,join));
         }
     }
     private void buildings() {
@@ -102,8 +104,8 @@ public final class CityOptimizer {
                 if(nearest>=0&&t.gap(i,nearest)<best){approach=i;road=nearest;best=t.gap(i,nearest);}
             }
             add(CityProposal.Problem.ISOLATED_BUILDING,CityProposal.Solution.ACCESS,seed,road,approach,
-                    "U půdorysu není rozpoznaná přístupová komunikace napojená na silnici v limitu "+rules.accessDistance()+" kroků. Polohy vstupních dveří nejsou známé.",
-                    List.of("Navrhnout pěší přístup od sítě k okraji budovy.","Před realizací ověřit skutečný vstup a bezbariérovost."),List.of(),(byte)0,Double.POSITIVE_INFINITY,best);
+                    Texts.get("cityplanner.legacy.319")+rules.accessDistance()+Texts.get("cityplanner.legacy.320"),
+                    List.of(Texts.get("cityplanner.legacy.321"),Texts.get("cityplanner.legacy.322")),List.of(),(byte)0,Double.POSITIVE_INFINITY,best);
         }
     }
     private void plots(RoadNetwork network) {
@@ -118,8 +120,8 @@ public final class CityOptimizer {
             if(area.size()<rules.minimumParkingArea())continue;
             int parking=t.nearest(center,j->s.category(j)==Category.PARKING,24);
             if(parking<0)add(CityProposal.Problem.UNUSED_LAND,CityProposal.Solution.PARKING,center,center,center,
-                    "Souvislá volná plocha má "+plot.area()+" buněk a poblíž není rozpoznané parkoviště. Potřeba parkování není měřená.",
-                    List.of("Vymezit koncepční parkovací plochu "+area.size()+" buněk.","Ověřit poptávku, vjezd, pěší přístup a odvodnění."),area,(byte)0,0,0);
+                    Texts.get("cityplanner.legacy.323")+plot.area()+Texts.get("cityplanner.legacy.324"),
+                    List.of(Texts.get("cityplanner.legacy.325")+area.size()+Texts.get("cityplanner.legacy.326"),Texts.get("cityplanner.legacy.327")),area,(byte)0,0,0);
         }
     }
     private void detours(RoadNetwork network) {
@@ -133,8 +135,8 @@ public final class CityOptimizer {
                 if(gap<3||gap>rules.maximumConnectionGap()||distance[b]<8||distance[b]<=gap*rules.detourRatio())continue;
                 boolean end=network.deadEnds().contains(a)||network.deadEnds().contains(b);
                 add(end?CityProposal.Problem.POOR_CONNECTION:CityProposal.Problem.DETOUR,end?CityProposal.Solution.DEAD_END:CityProposal.Solution.CONNECTOR,a,a,b,
-                        "Stávající cesta měří "+distance[b]+" kroků, přímá vzdálenost je "+Math.round(gap)+" bloků; poměr překračuje "+rules.detourRatio()+".",
-                        List.of(end?"Prověřit napojení slepého konce.":"Prověřit zkrácení novou spojovací ulicí.","Ověřit proveditelnou trasu podle sklonu, šířky a ochran."),List.of(),(byte)0,distance[b],gap);
+                        Texts.get("cityplanner.legacy.311")+distance[b]+Texts.get("cityplanner.legacy.312")+Math.round(gap)+Texts.get("cityplanner.legacy.313")+rules.detourRatio()+".",
+                        List.of(end?Texts.get("cityplanner.legacy.306"):Texts.get("cityplanner.legacy.314"),Texts.get("cityplanner.legacy.315")),List.of(),(byte)0,distance[b],gap);
                 if(counts.getOrDefault(CityProposal.Problem.DETOUR,0)>=8&&counts.getOrDefault(CityProposal.Problem.POOR_CONNECTION,0)>=8)return;
             }
         }
@@ -156,14 +158,14 @@ public final class CityOptimizer {
             byte[] reversed=s.roadDirections.clone();for(int i:area)reversed[i]=(byte)(direction<=2?direction+2:direction-2);
             int after=t.distances(from,true,reversed)[to];if(after<0)continue;
             add(CityProposal.Problem.ONE_WAY,CityProposal.Solution.REVERSE_ONE_WAY,seed,from,to,
-                    "Ručně označená jednosměrka brání zpětnému přístupu nebo vyžaduje dlouhou objížďku. Obrácení umožní tento směr, ale omezení přesune do opačného směru.",
-                    List.of("Prověřit obrácení směru označeného úseku.","Dopravní rozhodnutí: ověřit i opačný směr, značení, vjezdy a přednosti."),area,direction,before<0?Double.POSITIVE_INFINITY:before,t.gap(from,to));
+                    Texts.get("cityplanner.legacy.339"),
+                    List.of(Texts.get("cityplanner.legacy.340"),Texts.get("cityplanner.legacy.341")),area,direction,before<0?Double.POSITIVE_INFINITY:before,t.gap(from,to));
         }
     }
     public static CityProposal.Preview preview(Survey survey,CityProposal proposal,OptimizationRules rules,PlanningSettings settings) {
         CityTopology.cancel();Map<Integer,CityProposal.Change> changes=new LinkedHashMap<>();String limitation="";double after=0;Set<Long> outsideCells=new HashSet<>();
         if(proposal.solution().routed()) {
-            if(proposal.from()<0||proposal.to()<0)return impact(survey,proposal,changes,"V dosahu není nalezen použitelný konec přístupové cesty.",false,0,0);
+            if(proposal.from()<0||proposal.to()<0)return impact(survey,proposal,changes,Texts.get("cityplanner.legacy.342"),false,0,0);
             int width=proposal.solution()==CityProposal.Solution.SIDEWALK||proposal.solution()==CityProposal.Solution.ACCESS?1:rules.minimumRoadWidth();
             var config=new PlanningSettings(settings.maxSlopePercent(),width,settings.avoidBuildings(),settings.bridges(),settings.protectForests(),settings.alignment());
             var variant=new RoadPlanner(survey,config).planVariant(proposal.from(),proposal.to(),RoadPlan.Objective.BUILDINGS);
@@ -178,7 +180,7 @@ public final class CityOptimizer {
                 Category target=proposal.solution().category()==Category.SIDEWALK&&RoadNetwork.road(c)?c:proposal.solution().category();
                 changes.put(i,new CityProposal.Change(i,target,p.y(),survey.roadDirections[i]));
             }
-            if(Double.isFinite(proposal.beforeDistance())&&after>=proposal.beforeDistance())limitation="Trasa splňuje omezení, ale ve zvolené podobě stávající objížďku nezkracuje.";
+            if(Double.isFinite(proposal.beforeDistance())&&after>=proposal.beforeDistance())limitation=Texts.get("cityplanner.legacy.346");
         } else {
             int radius=proposal.solution()==CityProposal.Solution.WIDEN?rules.minimumRoadWidth()/2:proposal.solution()==CityProposal.Solution.JUNCTION?Math.max(2,rules.minimumRoadWidth()/2):0;
             for(int center:proposal.area())for(int dz=-radius;dz<=radius;dz++)for(int dx=-radius;dx<=radius;dx++) {
@@ -192,10 +194,10 @@ public final class CityOptimizer {
             if(proposal.solution()==CityProposal.Solution.REVERSE_ONE_WAY) {
                 byte[] reversed=survey.roadDirections.clone();for(var change:changes.values())reversed[change.index()]=change.direction();
                 int distance=new CityTopology(survey).distances(proposal.from(),true,reversed)[proposal.to()];after=distance<0?Double.POSITIVE_INFINITY:distance;
-                limitation="Pouze návrh dopravního režimu; změna může zhoršit opačný směr. Vyžaduje ruční posouzení.";
+                limitation=Texts.get("cityplanner.legacy.345");
             }
-            if(proposal.solution()==CityProposal.Solution.JUNCTION)limitation="Koncepční prostor přestavby. Geometrie, sklon rampy, rozhled a přednost musí být dořešeny.";
-            if(proposal.solution()==CityProposal.Solution.PARKING)limitation="Koncepční plocha bez návrhu vjezdu, počtu stání a ověření poptávky.";
+            if(proposal.solution()==CityProposal.Solution.JUNCTION)limitation=Texts.get("cityplanner.legacy.344");
+            if(proposal.solution()==CityProposal.Solution.PARKING)limitation=Texts.get("cityplanner.legacy.343");
         }
         boolean feasible=true;
         for(var change:changes.values()) {
@@ -205,7 +207,7 @@ public final class CityOptimizer {
                     ||(!settings.bridges()&&c==Category.WATER))feasible=false;
         }
         if(!outsideCells.isEmpty())feasible=false;
-        if(!feasible)limitation="Záměr koliduje s ochranou, zakázaným povrchem nebo hranicí dat. "+limitation;
+        if(!feasible)limitation=Texts.get("cityplanner.legacy.347")+limitation;
         return impact(survey,proposal,changes,limitation,feasible,after,outsideCells.size());
     }
     private static CityProposal.Preview impact(Survey s,CityProposal p,Map<Integer,CityProposal.Change> changes,String limitation,boolean feasible,double after,int outside) {

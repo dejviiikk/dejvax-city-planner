@@ -1,20 +1,20 @@
 package cz.dejvax.cityplanner.scan;
 
 public enum Category {
-    UNKNOWN("Neprozkoumáno", 0xFF293342),
-    EMPTY("Bez povrchu v rozsahu", 0xFF151D28),
-    ROAD("Silnice?", 0xFF6D7C94),
-    SIDEWALK("Chodník?", 0xFFBDC5D2),
-    BUILDING("Budova / půdorys?", 0xFFE9AC79),
-    PARKING("Parkoviště?", 0xFFB098D5),
-    FARMLAND("Zemědělská plocha", 0xFFD6C16B),
-    FOREST("Stromy / les", 0xFF429772),
-    WATER("Řeka / jezero", 0xFF509FD6),
-    HILL("Kopec?", 0xFF9B9A6B),
-    VALLEY("Údolí?", 0xFF698F93),
-    LAND("Volný pozemek?", 0xFF85B69A),
-    SIGN("Dopravní značka", 0xFFF57978),
-    OTHER("Ostatní / neurčeno", 0xFF777D85);
+    UNKNOWN("cityplanner.legacy.254", 0xFF293342),
+    EMPTY("cityplanner.legacy.255", 0xFF151D28),
+    ROAD("cityplanner.legacy.256", 0xFF6D7C94),
+    SIDEWALK("cityplanner.legacy.257", 0xFFBDC5D2),
+    BUILDING("cityplanner.legacy.258", 0xFFE9AC79),
+    PARKING("cityplanner.legacy.259", 0xFFB098D5),
+    FARMLAND("cityplanner.legacy.260", 0xFFD6C16B),
+    FOREST("cityplanner.legacy.261", 0xFF429772),
+    WATER("cityplanner.legacy.262", 0xFF509FD6),
+    HILL("cityplanner.legacy.263", 0xFF9B9A6B),
+    VALLEY("cityplanner.legacy.264", 0xFF698F93),
+    LAND("cityplanner.legacy.265", 0xFF85B69A),
+    SIGN("cityplanner.legacy.266", 0xFFF57978),
+    OTHER("cityplanner.legacy.267", 0xFF777D85);
 
     public final String label;
     public final int color;

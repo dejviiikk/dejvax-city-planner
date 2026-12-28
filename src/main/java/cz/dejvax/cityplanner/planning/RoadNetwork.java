@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.planning;
 
+import cz.dejvax.cityplanner.Texts;
+
 import cz.dejvax.cityplanner.scan.*;
 import java.util.*;
 import java.util.concurrent.CancellationException;
@@ -87,7 +89,7 @@ public record RoadNetwork(List<Component> components, List<Integer> deadEnds, Li
                 if (owner[j] < 0) { owner[j] = owner[i]; origin[j] = origin[i]; distance[j] = distance[i] + 1; queue[tail++] = j; }
                 else if (owner[j] != owner[i]) {
                     int a = Math.min(owner[i], owner[j]), b = Math.max(owner[i], owner[j]); long key = ((long)a << 32) | b;
-                    var link = connection(s, origin[i], origin[j], "Propojení oddělených sítí");
+                    var link = connection(s, origin[i], origin[j], Texts.get("cityplanner.legacy.298"));
                     if (!links.containsKey(key) || links.get(key).distance > link.distance) links.put(key, link);
                 }
             }
@@ -102,10 +104,10 @@ public record RoadNetwork(List<Component> components, List<Integer> deadEnds, Li
         }
         for (int group = 0; group < buildings.size(); group++) if (nearest[group] < 0 || distance[nearest[group]] > 16) {
             isolated.add(buildings.get(group)); int target = approaches[group];
-            if (target >= 0) candidates.add(connection(s, origin[target], target, "Přístup k izolované zástavbě"));
+            if (target >= 0) candidates.add(connection(s, origin[target], target, Texts.get("cityplanner.legacy.301")));
         }
         for (var plot : plots) if (owner[plot.representative] >= 0 && distance[plot.representative] >= 6)
-            candidates.add(connection(s, origin[plot.representative], plot.representative, "Napojení rozvojové plochy"));
+            candidates.add(connection(s, origin[plot.representative], plot.representative, Texts.get("cityplanner.legacy.300")));
         // Dead ends can be connected to another nearby branch, but not back to their own immediate approach.
         int consideredEnds = 0;
         for (int i : ends) {
@@ -119,7 +121,7 @@ public record RoadNetwork(List<Component> components, List<Integer> deadEnds, Li
                 int mz = (s.bounds.z(i) + s.bounds.z(j)) / 2 - s.bounds.minZ();
                 if (!roads[mz * w + mx]) { join = j; best = gap; }
             }
-            if (join >= 0) candidates.add(connection(s, i, join, "Možné prodloužení slepé ulice"));
+            if (join >= 0) candidates.add(connection(s, i, join, Texts.get("cityplanner.legacy.299")));
             if (candidates.size() > 256) break;
         }
         candidates.sort(Comparator.comparingDouble(Connection::distance).thenComparingInt(Connection::from).thenComparingInt(Connection::to));

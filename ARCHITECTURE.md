@@ -1,4 +1,43 @@
-# Architektura 0.4.0 BETA
+# Architektura 0.4.1 BETA
+
+## Jednoduchá mapa a pokračování průzkumu
+
+`TabletScreen` je jednoduchá varianta existujícího `PlannerScreen`. Klávesa M
+i fyzický tablet otevírají tuto mapu. Ozubené kolo otevírá `TabletSettingsScreen`;
+technické nástroje se zpřístupní až explicitním vstupem do pokročilého režimu.
+Stejná textura, posun, zoom, model průzkumu a výpočetní řadiče slouží oběma
+režimům. Výchozí režim nepřidává nový plánovací engine.
+
+`scanAroundPlayer()` vytvoří hranice 512 × 512 bloků kolem hráče v aktuální
+dimenzi, bez označování bodů. Výškový rozsah pokrývá dimenzi. Stávající časový
+rozpočet skeneru a pracovní vlákna analýz zůstávají zachované.
+
+`Survey.sampledCells()` počítá pouze skutečně dokončené sloupce podle uloženého
+povrchu, včetně sloupců naplněných vzduchem. `visited` je počet zkontrolovaných
+sloupců v aktuálním průchodu, včetně přeskočených nenačtených míst. UI zobrazuje
+stav úlohy, zkontrolovanou oblast a pokrytí odděleně. Zrušení a načtení průzkumu
+obnoví seznam chybějících chunků i pro dosud nenavštívené buňky.
+
+`ScanJob.continueSurvey()` pokračuje nad stejným objektem `Survey`, vynechá
+dokončené sloupce a znovu provede kontextovou a regionovou analýzu. Zachovává
+identitu, data již nedostupných chunků, ruční opravy, ochrany a dopravní poznámky.
+Klient každých 40 ticků kontroluje dostupnost chybějících chunků přes
+`ChunkStatus.FULL, false` a při nově dostupných datech zahájí další průchod.
+Kontrola se neprovádí za souběžné práce se soubory ani u aktivního či zrušeného
+skenu. Dokončení vyvolá stávající automatické analýzy. Nenavazuje se na serverové
+regionové soubory, vytváření chunků ani příkazy.
+
+Jednoduchá mapa filtruje nejvýše tři doporučení podle dostupného prostoru;
+nezobrazuje drobné rozvojové plochy. Jedno kliknutí vyvolá stávající kontrolu
+návrhu a světový náhled. I blokovaný návrh bez trasy má zvýrazněné místo.
+Náhled lze z hlavní mapy vypnout.
+
+`Texts` odděluje lokalizační klíče a výchozí katalog od klientských tříd.
+Klient používá jazyk Minecraftu; samostatné testy a nástroje mají český výchozí
+katalog. Enumy uchovávají klíče a popisky se překládají až při zobrazení/exportu.
+Formát uložených průzkumů se nemění.
+
+## Zachované subsystémy
 
 - `scan/ScanBounds`: normalizované, zahrnující hranice, validace rozměrů a výšek.
 - `scan/WorldReader`: pouze dostupnost chunku a čtení bloku. Rozhraní nemá operaci zápisu.

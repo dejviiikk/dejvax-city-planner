@@ -15,7 +15,14 @@ public final class ScanJob {
     public ScanJob(Survey survey, WorldReader world) { this(survey,world,BlockPalette.defaults()); }
     public ScanJob(Survey survey,WorldReader world,BlockPalette palette){this.survey=survey;this.world=world;this.palette=palette;}
     public static ScanJob loaded(Survey survey) {
+        survey.refreshMissing();
         ScanJob job = new ScanJob(survey, null); job.state = State.ANALYZING; job.analyzer = new RegionAnalyzer(survey); return job;
+    }
+    /** Continue the same survey, retaining sampled cells, corrections and identity. */
+    public static ScanJob continueSurvey(Survey survey, WorldReader world, BlockPalette palette) {
+        survey.missing.clear();
+        survey.visited = 0;
+        return new ScanJob(survey, world, palette);
     }
     public State state() { return state; }
     public boolean active() { return state == State.SCANNING || state == State.ANALYZING || state == State.PAUSED; }
@@ -23,7 +30,7 @@ public final class ScanJob {
         if (state == State.PAUSED) state = resume;
         else if (active()) { resume = state; state = State.PAUSED; }
     }
-    public void cancel() { if (active()) state = State.CANCELLED; }
+    public void cancel() { if (active()) { state = State.CANCELLED; survey.refreshMissing(); } }
     public void tick(long budgetNanos, int maxReads) {
         if (state == State.PAUSED || !active()) return;
         long start = System.nanoTime(); int reads = 0;
@@ -40,6 +47,7 @@ public final class ScanJob {
                 context = new ContextAnalyzer(survey); state = State.ANALYZING; continue;
             }
             int x = survey.bounds.x(index), z = survey.bounds.z(index);
+            if (!survey.surface[index].isEmpty()) { finishMissing(); continue; }
             // Recheck every block: a chunk may unload while a tall column yields.
             if (!world.isChunkLoaded(x >> 4, z >> 4)) {
                 survey.missing.add(new Survey.MissingChunk(x >> 4, z >> 4)); finishMissing(); continue;

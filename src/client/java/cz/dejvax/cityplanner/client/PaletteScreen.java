@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.client;
 
+import cz.dejvax.cityplanner.Texts;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -15,6 +17,6 @@ final class PaletteScreen extends PlannerBaseScreen {
         button(Component.translatable("cityplanner.palette.reload").getString(),20,156,width-40,app::reloadPalette).active=!app.busy;
         button(Component.translatable("gui.back").getString(),20,height-30,width-40,this::onClose);
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){super.extractRenderState(g,mx,my,dt);text(g,"config/dejvax-city-planner-palettes.json",20,43,width-40,ACCENT);text(g,Component.translatable("cityplanner.palette.help").getString(),20,63,width-40,MUTED);text(g,"Roads "+app.palette.roads().size()+" · Sidewalks "+app.palette.sidewalks().size()+" · Signs "+app.palette.signs().size(),20,82,width-40,TEXT);text(g,app.status,20,height-50,width-40,MUTED);}
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){super.extractRenderState(g,mx,my,dt);text(g,"config/dejvax-city-planner-palettes.json",20,43,width-40,ACCENT);text(g,Component.translatable("cityplanner.palette.help").getString(),20,63,width-40,MUTED);text(g,Texts.get("cityplanner.legacy.251")+app.palette.roads().size()+Texts.get("cityplanner.legacy.252")+app.palette.sidewalks().size()+Texts.get("cityplanner.legacy.253")+app.palette.signs().size(),20,82,width-40,TEXT);text(g,app.status,20,height-50,width-40,MUTED);}
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

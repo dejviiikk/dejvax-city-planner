@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.storage;
 
+import cz.dejvax.cityplanner.Texts;
+
 import cz.dejvax.cityplanner.scan.*;
 import cz.dejvax.cityplanner.optimization.CityProposal;
 import java.io.*;
@@ -103,8 +105,8 @@ public final class SurveyStore {
     }
     public Path exportProposal(Survey survey,CityProposal.Preview preview)throws IOException{
         Files.createDirectories(directory);var p=preview.proposal();var impact=preview.impact();
-        StringBuilder text=new StringBuilder("# ").append(p.solution().label).append("\n\n");
-        text.append("Problém: ").append(p.problem().label).append("\n\nDůvod: ").append(p.reason()).append("\n\n");
+        StringBuilder text=new StringBuilder("# ").append(Texts.label(p.solution().label)).append("\n\n");
+        text.append("Problém: ").append(Texts.label(p.problem().label)).append("\n\nDůvod: ").append(p.reason()).append("\n\n");
         for(String change:p.changes())text.append("- ").append(change).append('\n');
         text.append("\nDopad: ").append(impact.cells()).append(" buněk, změna povrchu/režimu ").append(impact.changedSurface())
                 .append(", budovy ").append(impact.buildings()).append(", les ").append(impact.forest()).append(", voda ").append(impact.water())
@@ -115,7 +117,7 @@ public final class SurveyStore {
         int count=0;for(var c:preview.changes()){
             if(count++>=1000){text.append("\nTabulka zkrácena na 1000 buněk; celkový dopad je uveden výše.\n");break;}
             text.append('|').append(survey.bounds.x(c.index())).append('|').append(survey.bounds.z(c.index())).append('|')
-                    .append(survey.category(c.index()).label).append('|').append(c.category().label).append('|').append(survey.roadDirections[c.index()])
+                    .append(Texts.label(survey.category(c.index()).label)).append('|').append(Texts.label(c.category().label)).append('|').append(survey.roadDirections[c.index()])
                     .append('|').append(c.direction()).append('|').append(c.y()).append("|\n");
         }
         Path target=directory.resolve("proposal-"+survey.createdAt+"-"+p.id()+".md");Files.writeString(target,text.toString());return target;

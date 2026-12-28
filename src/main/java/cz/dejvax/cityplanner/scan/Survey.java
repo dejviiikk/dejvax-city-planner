@@ -1,5 +1,7 @@
 package cz.dejvax.cityplanner.scan;
 
+import cz.dejvax.cityplanner.Texts;
+
 import java.util.*;
 
 public final class Survey {
@@ -28,6 +30,18 @@ public final class Survey {
         roadDirections = new byte[n];
     }
     public Category category(int i) { return Category.byId(overrides[i] >= 0 ? overrides[i] : categories[i]); }
+    /** Sampled area is independent of task progress; even a sampled air column counts. */
+    public int sampledCells() {
+        int count = 0;
+        for (String block : surface) if (!block.isEmpty()) count++;
+        return count;
+    }
+    /** Includes unvisited cells in a cancelled or older saved survey. */
+    public void refreshMissing() {
+        missing.clear();
+        for (int i=0;i<surface.length;i++) if (surface[i].isEmpty())
+            missing.add(new MissingChunk(bounds.x(i)>>4,bounds.z(i)>>4));
+    }
     public void correctRegion(int index, Category category) {
         if (categories[index] == Category.UNKNOWN.ordinal()) return;
         int region = regions[index];
@@ -56,7 +70,7 @@ public final class Survey {
     }
     public int annotateTraffic(int minX,int minZ,int maxX,int maxZ,byte direction) {
         if(direction<0||direction>4||minX>maxX||minZ>maxZ||minX<bounds.minX()||minZ<bounds.minZ()||maxX>bounds.maxX()||maxZ>bounds.maxZ())
-            throw new IllegalArgumentException("Vyber obdélník uvnitř průzkumu a platný směr.");
+            throw new IllegalArgumentException(Texts.get("cityplanner.legacy.291"));
         int count=0;
         for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++) {
             int i=(z-bounds.minZ())*bounds.width()+x-bounds.minX();
